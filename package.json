@@ -1,0 +1,47 @@
+{
+  "name": "szu-foodie",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "npm run dev:m01",
+    "dev:m01": "vite --config tests/harness/vite.config.ts --host 127.0.0.1",
+    "dev:api": "tsx mock-server/index.ts",
+    "seed:demo": "tsx tests/harness/seed.ts",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
+    "lint": "eslint . --max-warnings 0",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "build": "npm run typecheck && vite build --config tests/harness/vite.config.ts",
+    "dev:fixtures": "tsx tests/harness/server.ts"
+  },
+  "dependencies": {
+    "echarts": "^6.0.0",
+    "express": "^5.1.0",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.26",
+    "vue-router": "^4.6.4",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "@playwright/test": "^1.57.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.10.1",
+    "@vitejs/plugin-vue": "^6.0.3",
+    "eslint": "^9.39.2",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-vue": "^10.6.2",
+    "prettier": "^3.7.4",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.50.0",
+    "vite": "^7.3.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.1.8"
+  }
+}

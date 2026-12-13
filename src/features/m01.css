@@ -1,0 +1,307 @@
+.m01-page,
+.m01-feedback {
+  --m01-ink: var(--color-text, #202e27);
+  --m01-muted: var(--color-muted, #526057);
+  --m01-paper: var(--color-surface, #fffdf8);
+  --m01-surface: var(--color-subtle, #f1f3e8);
+  --m01-line: var(--color-border, #d9ded2);
+  --m01-brand: var(--color-primary, #215441);
+  --m01-radius: var(--radius-card, 18px);
+  color: var(--m01-ink);
+  line-height: 1.6;
+}
+
+.m01-page {
+  width: min(1120px, 100% - 2rem);
+  margin: 0 auto;
+  padding: clamp(1.8rem, 5vw, 4.2rem) 0 2rem;
+}
+.m01-page *,
+.m01-feedback * {
+  box-sizing: border-box;
+}
+.m01-heading {
+  margin-bottom: 1.65rem;
+}
+.m01-heading h1 {
+  font-size: clamp(2.35rem, 6vw, 4.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.07em;
+  margin: 0 0 0.5rem;
+}
+.m01-heading p,
+.m01-footnote {
+  margin: 0;
+  color: var(--m01-muted);
+}
+.m01-page h2,
+.m01-feedback h2 {
+  font-size: 1.28rem;
+  margin: 0;
+  line-height: 1.3;
+}
+.m01-page h3,
+.m01-feedback h3 {
+  margin: 0;
+}
+.m01-page p,
+.m01-feedback p {
+  overflow-wrap: anywhere;
+}
+.m01-card {
+  border: 1px solid var(--m01-line);
+  border-radius: var(--m01-radius);
+  background: var(--m01-paper);
+  padding: clamp(1rem, 3vw, 1.6rem);
+  min-width: 0;
+}
+.m01-stack {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.m01-section-title,
+.m01-result-name,
+.m01-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.m01-section-title,
+.m01-result-name {
+  justify-content: space-between;
+}
+.m01-section-title > span {
+  font-size: 0.88rem;
+}
+.m01-tag,
+.m01-tags > li {
+  display: inline-flex;
+  background: var(--m01-surface);
+  color: var(--m01-brand);
+  border-radius: 999px;
+  padding: 0.16rem 0.65rem;
+  font-weight: 600;
+}
+.m01-tags {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding: 0;
+  list-style: none;
+  font-size: 0.83rem;
+}
+.m01-page :is(button, input, select, textarea),
+.m01-feedback :is(button, input, textarea) {
+  font: inherit;
+  color: inherit;
+}
+.m01-page button,
+.m01-feedback button {
+  background: var(--m01-paper);
+  min-height: 42px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--m01-line);
+  border-radius: 9px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.m01-page .m01-primary,
+.m01-feedback .m01-primary {
+  color: white;
+  background: var(--m01-brand);
+  border-color: var(--m01-brand);
+}
+.m01-page button:disabled,
+.m01-feedback button:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.m01-page :focus-visible,
+.m01-feedback :focus-visible {
+  outline: 3px solid #a45b25;
+  outline-offset: 3px;
+}
+.m01-page a,
+.m01-feedback a {
+  color: var(--m01-brand);
+  text-underline-offset: 0.2em;
+}
+.m01-page input:not([type='radio'], [type='checkbox']),
+.m01-page textarea,
+.m01-page select,
+.m01-feedback textarea {
+  border: 1px solid var(--m01-line);
+  border-radius: 8px;
+  padding: 0.45rem 0.65rem;
+  min-height: 42px;
+  width: 100%;
+  background: var(--m01-paper);
+}
+.m01-page :is(input[type='checkbox'], input[type='radio']),
+.m01-feedback input[type='radio'] {
+  accent-color: var(--m01-brand);
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+.m01-page fieldset,
+.m01-feedback fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.m01-page .m01-meals {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.2rem;
+}
+.m01-meals label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  border: 1px solid var(--m01-line);
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+}
+.m01-meals label:has(:checked) {
+  background: var(--m01-surface);
+  border-color: var(--m01-brand);
+  color: var(--m01-brand);
+  font-weight: 700;
+}
+.m01-draw-grid {
+  display: grid;
+  grid-template-columns: minmax(245px, 0.8fr) minmax(0, 1.7fr);
+  gap: 1rem;
+  align-items: start;
+}
+.m01-filter summary {
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 0.7rem;
+}
+.m01-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.m01-fields label:not(.m01-check) {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.m01-wide {
+  grid-column: 1 / -1;
+}
+.m01-check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 38px;
+  cursor: pointer;
+}
+.m01-candidates {
+  list-style: none;
+  padding: 0;
+  margin: 0.65rem 0 1rem;
+}
+.m01-candidates li + li {
+  border-top: 1px solid var(--m01-line);
+}
+.m01-candidates .m01-check {
+  padding: 0.55rem 0;
+}
+.m01-candidates b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.m01-candidates small {
+  display: block;
+  color: var(--m01-muted);
+}
+.m01-candidates ~ .m01-primary {
+  margin-left: 0.35rem;
+}
+.m01-result {
+  background: var(--m01-surface);
+  border-color: var(--m01-brand);
+}
+.m01-result img {
+  width: 100%;
+  max-height: 215px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-top: 0.65rem;
+}
+.m01-result-name {
+  margin-top: 0.8rem;
+}
+.m01-result-name h3 {
+  font-size: clamp(1.65rem, 5vw, 2.75rem);
+  letter-spacing: -0.035em;
+}
+.m01-result-name b {
+  font-size: 1.28rem;
+}
+.m01-result > p {
+  margin: 0.25rem 0 0.55rem;
+}
+.m01-notice {
+  padding: 0.8rem;
+  border: 1px solid var(--m01-line);
+  border-radius: 9px;
+  margin: 0.6rem 0;
+}
+.m01-notice > p {
+  margin: 0 0 0.55rem;
+}
+.m01-records {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0.65rem 0 0;
+}
+.m01-records > div {
+  background: var(--m01-surface);
+  border-radius: 10px;
+  padding: 0.65rem;
+}
+.m01-records dt {
+  color: var(--m01-muted);
+  font-size: 0.86rem;
+}
+.m01-records dd {
+  margin: 0;
+  font-weight: 650;
+}
+.m01-page .m01-footnote {
+  margin-top: 0.8rem;
+  font-size: 0.85rem;
+}
+.m01-error {
+  color: #8d321f;
+}
+.m01-success {
+  color: #20533b;
+  font-weight: 650;
+}
+.m01-sr {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .m01-draw-grid {
+    grid-template-columns: 1fr;
+  }
+}
