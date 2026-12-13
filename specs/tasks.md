@@ -62,4 +62,4 @@
 | S2 | [T05、T06 · #3](https://github.com/Guoco-Lala/szu-foodie/issues/3) | [T07、T08 · #4](https://github.com/Guoco-Lala/szu-foodie/issues/4) |
 | S3 | [T09、T11 · #5](https://github.com/Guoco-Lala/szu-foodie/issues/5) | [T10、T12 · #6](https://github.com/Guoco-Lala/szu-foodie/issues/6) |
 
-M01 提交与验证见[个人日志](../成员任务/01_抽签互动与审核.md)和[测试证据](../tests/evidence/M01/2026-12-13-t09/README.md)。
+M01 阶段任务归入 [PR #7](https://github.com/Guoco-Lala/szu-foodie/pull/7)。提交与验证见[个人日志](../成员任务/01_抽签互动与审核.md)和[测试证据](../tests/evidence/M01/2026-12-13-t09/README.md)。
