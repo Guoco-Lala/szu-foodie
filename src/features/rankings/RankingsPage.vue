@@ -75,8 +75,8 @@ watch(
               <small>{{ item.cafeteria }} · {{ money(item.priceFen) }}</small>
             </div>
             <div class="m01-rank-score">
-              <strong>{{ item.average.toFixed(1) }}</strong
-              ><small>{{ item.count }} 人评分</small>
+              <strong>{{ item.average.toFixed(1) }}</strong>
+              <small>{{ item.count }} 人评分</small>
             </div>
             <button
               type="button"

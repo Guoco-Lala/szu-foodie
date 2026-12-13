@@ -19,6 +19,11 @@ const router = createRouter({
     { path: '/today', component: TodayEntry, meta: { role: 'STUDENT' } },
     { path: '/profile', component: ProfilePage, meta: { role: 'STUDENT' } },
     { path: '/login', component: LoginPage },
+    {
+      path: '/fixture/submission',
+      component: () => import('./SubmissionPage.vue'),
+      meta: { role: 'STUDENT' },
+    },
     { path: '/rankings', component: () => import('../../src/features/rankings/RankingsPage.vue') },
     {
       path: '/admin/reviews',

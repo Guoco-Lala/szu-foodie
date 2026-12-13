@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRef, watch } from 'vue'
+import { computed, nextTick, ref, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   meals,
@@ -19,6 +19,8 @@ const emit = defineEmits<{ scopeChange: [meal: Meal, filters: DishFilters] }>()
 const meal = ref<Meal>(props.initialMeal ?? 'LUNCH')
 const filters = ref<DishFilters>({ ...props.initialFilters })
 const records = useTodayMeals()
+const drawButton = ref<HTMLButtonElement>()
+const resultPanel = ref<HTMLElement>()
 const {
   candidates,
   selectedIds,
@@ -62,14 +64,21 @@ function context(dish: DishSummary) {
   return [dish.campus, dish.cafeteria, dish.floor, dish.window].join(' · ')
 }
 
+async function startDraw() {
+  nextDish()
+  await nextTick()
+  resultPanel.value?.focus()
+}
+
+async function restartDraw() {
+  clearResult()
+  await nextTick()
+  drawButton.value?.focus()
+}
+
 const matchedFilters = computed(() => {
   const { q, minFen, maxFen, tags, favoritesOnly } = filters.value
-  const matched = [
-    mealLabels[meal.value],
-    filters.value.campus,
-    filters.value.cafeteria,
-    filters.value.floor,
-  ]
+  const matched = [filters.value.campus, filters.value.cafeteria, filters.value.floor]
   if (q) matched.push(`关键词 ${q}`)
   if (minFen !== undefined) matched.push(`最低 ${money(minFen)}`)
   if (maxFen !== undefined) matched.push(`最高 ${money(maxFen)}`)
@@ -156,16 +165,23 @@ const matchedFilters = computed(() => {
           </template>
           <button
             v-if="!result"
+            ref="drawButton"
             class="m01-primary"
             type="button"
             :disabled="!selectedIds.size || isLoading || isSaving"
-            @click="nextDish"
+            @click="startDraw"
           >
             开始抽签
           </button>
         </section>
 
-        <section v-if="result" class="m01-card m01-result" aria-labelledby="result-label">
+        <section
+          v-if="result"
+          ref="resultPanel"
+          tabindex="-1"
+          class="m01-card m01-result"
+          aria-labelledby="result-label"
+        >
           <div class="m01-section-title">
             <h2 id="result-label">抽签结果</h2>
             <span class="m01-tag">{{ mealLabels[meal] }}</span>
@@ -223,7 +239,7 @@ const matchedFilters = computed(() => {
             >
               换一道
             </button>
-            <button v-else type="button" :disabled="isSaving" @click="clearResult">重新开始</button>
+            <button v-else type="button" :disabled="isSaving" @click="restartDraw">重新开始</button>
             <RouterLink :to="`/dishes/${result.id}`">查看详情</RouterLink>
           </div>
         </section>

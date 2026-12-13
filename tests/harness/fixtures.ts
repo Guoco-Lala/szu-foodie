@@ -8,6 +8,8 @@ import {
 } from '../../mock-server/database'
 import {
   badRequest,
+  conflict,
+  textField,
   bodyRecord,
   notFound,
   pagination,
@@ -38,8 +40,21 @@ const fixtureDishes = [
   [108, '蒸蛋饭', 1600, ['清淡'], ['DINNER']],
 ] as const
 
-export function seedFixtures(db: Database) {
+export function seedFixtures(db: Database, reset = false) {
   transaction(db, () => {
+    if (reset)
+      db.exec(`
+      DELETE FROM comments;
+      DELETE FROM likes;
+      DELETE FROM ratings;
+      DELETE FROM meal_choices;
+      DELETE FROM favorites;
+      DELETE FROM dish_meals;
+      DELETE FROM dishes;
+      DELETE FROM images;
+      DELETE FROM sessions;
+      DELETE FROM users;
+    `)
     const timestamp = '2026-12-12T09:00:00.000Z'
     const insertUser = db.prepare('INSERT INTO users (id, nickname, role) VALUES (?, ?, ?)')
     for (const profile of demoProfiles) insertUser.run(profile.id, profile.name, profile.role)
@@ -108,8 +123,15 @@ function matchingDishes(db: Database, filters: DishFilters, meal?: Meal, userId?
     .filter((dish) => !filters.favoritesOnly || favoriteIds.has(dish.id))
 }
 
-export function fixtureRoutes(db: Database) {
+export function fixtureRoutes(db: Database, allowReset = false) {
   const router = Router()
+  if (allowReset) {
+    router.post('/fixture/reset', (_req, res) => {
+      seedFixtures(db, true)
+      send(res, null)
+    })
+  }
+  addSubmissionFixtures(router, db)
   router.post('/fixture/login', (req, res) => {
     const { id } = bodyRecord(req)
     const profile = demoProfiles.find((item) => item.id === id)
@@ -149,4 +171,32 @@ export function fixtureRoutes(db: Database) {
     send(res, dishSummary(db, row))
   })
   return router
+}
+
+function addSubmissionFixtures(router: ReturnType<typeof Router>, db: Database) {
+  router.get('/me/submissions', (req, res) => {
+    const viewer = requireViewer(db, req, 'STUDENT')
+    const rows = db
+      .prepare(
+        'SELECT id, status, version, reason, window FROM dishes WHERE owner_id = ? AND id = 105',
+      )
+      .all(viewer.id)
+    send(res, { items: rows, page: 1, pageSize: 20, total: rows.length })
+  })
+  router.put('/fixture/resubmit', (req, res) => {
+    const viewer = requireViewer(db, req, 'STUDENT')
+    const window = textField(bodyRecord(req).window, '窗口', 40)
+    const result = db
+      .prepare(
+        `
+      UPDATE dishes SET window = ?, status = 'PENDING', version = version + 1,
+        reason = NULL, reviewer_id = NULL, updated_at = ?
+      WHERE id = 105 AND owner_id = ? AND status = 'REJECTED'
+      RETURNING id, status, version
+    `,
+      )
+      .get(window, new Date().toISOString(), viewer.id)
+    if (!result) conflict('当前投稿不可重交。')
+    send(res, result)
+  })
 }

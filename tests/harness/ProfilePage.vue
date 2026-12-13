@@ -27,8 +27,8 @@ onMounted(async () => {
   <main class="m01-page">
     <header class="m01-heading"><h1>我的记录</h1></header>
     <div class="m01-stack">
-      <section class="m01-card">
-        <h2>今日餐食</h2>
+      <section class="m01-card" aria-labelledby="profile-meals">
+        <h2 id="profile-meals">今日餐食</h2>
         <p v-if="isLoading" role="status">正在读取…</p>
         <p v-else-if="error" class="m01-error" role="alert">{{ error }}</p>
         <dl v-else class="m01-records">
