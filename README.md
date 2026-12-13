@@ -8,6 +8,8 @@
 
 **当前进度**　已完成立项与协作文档初始化，应用、测试和部署待开发。线上地址待部署后登记。
 
+**开发周**　2026 年 12 月 13–19 日开发上线，20–21 日复验与彩排，暂定 22 日左右汇报。[每日分工](specs/one-week-plan.md) · [代码开发规范](specs/coding-standards.md)
+
 ## 团队分工
 
 | 成员与个人清单 | 业务模块 | 跨模块工程任务 | 审查范围 |
@@ -31,7 +33,7 @@
 | --- | --- |
 | 确定范围、优先级与项目来源 | [需求](specs/proposal.md) · [复用说明](specs/reuse.md) |
 | 查页面、技术栈和数据流 | [系统设计](specs/design.md) · [工程目录](src/README.md) |
-| 排期、分支与交接 | [三阶段计划](specs/three-week-plan.md) · [任务表](specs/tasks.md) · [GitHub Issues](https://github.com/Guoco-Lala/szu-foodie/issues) |
+| 排期、分支与交接 | [一周计划](specs/one-week-plan.md) · [任务表](specs/tasks.md) · [GitHub Issues](https://github.com/Guoco-Lala/szu-foodie/issues) |
 | 对齐字段与交互 | [接口目录](specs/contracts/README.md) · [抽签规则](specs/contracts/meal-draw.md) |
 | 记录决策与 AI 协作 | [ADR](specs/decisions/README.md) · [ACU](specs/acu/README.md) · [协作约定](AGENTS.md) |
 | 验证和交付 | [测试矩阵](tests/README.md) · [报告与答辩](deliverables/README.md) |

@@ -2,7 +2,7 @@
 
 本仓库对应两人组 Web 编程期末项目。课程要求见[交付清单](deliverables/README.md)，产品范围见[需求](specs/proposal.md)。以教师最新通知为准。
 
-1. 开始前读 [README](README.md)、[总任务表](specs/tasks.md)、本人的成员任务和相关[契约](specs/contracts/README.md)。确认任务编号与负责人，保留已有成员的修改。
+1. 开始前读[代码开发规范](specs/coding-standards.md)、[一周计划](specs/one-week-plan.md)、 [README](README.md)、[总任务表](specs/tasks.md)、本人的成员任务和相关[契约](specs/contracts/README.md)。确认任务编号与负责人，保留已有成员的修改。
 2. M01 管理抽签、评价、榜单、审核、请求层与自动化工具。M02 管理用户、菜品、公共筛选、布局和部署。共享字段变更先更新契约和使用示例，再同步调用方。
 3. 用 `feature/m01-s1-draw` 这样的独立分支，提交说明包含成员编号和改动目的。合并前由另一人检查接口兼容性、失败状态和测试断言。审查范围见各自个人任务。
 4. 每次工作结束，在个人任务末尾追加日期、提交或 PR、改动、实际验证、遗留问题和交接人。同步总任务表、对应 Issue 和测试证据。把已实现、已自测、已联调和同伴复核分开记录。
