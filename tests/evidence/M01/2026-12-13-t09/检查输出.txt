@@ -1,0 +1,64 @@
+上海时间 2026-12-13 · M01 · 执行环境 macOS arm64
+Node.js 24.21.0 · npm 11.19.0 · Google Chrome 158.0.8127.109
+
+$ npm ci
+added 265 packages, and audited 266 packages in 6s
+found 0 vulnerabilities
+
+$ npm run typecheck
+> vue-tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json
+退出状态 0
+
+$ npm run lint
+> eslint . --max-warnings 0
+退出状态 0
+
+$ npm run format:check
+All matched files use Prettier code style!
+
+$ npm run test
+Test Files  6 passed (6)
+Tests  13 passed (13)
+
+$ PLAYWRIGHT_CHANNEL=chrome npm run test:e2e -- --repeat-each=2
+✓   1 tests/e2e/draw.spec.ts:8:1 › F1 目录跨页、带筛选回跳、去除候选、抽签和回看午晚餐 (1.5s)
+✓   2 tests/e2e/draw.spec.ts:52:1 › F1 手机端支持清空、重抽、保存失败恢复、同餐替换及过期候选 (1.3s)
+✓   3 tests/e2e/draw.spec.ts:130:1 › F1 快速改餐次后忽略旧查询；收藏范围隔离与 401 回跳 (717ms)
+✓   4 tests/e2e/feedback.spec.ts:4:1 › F3 第五人上榜、改分、评论失败重试与个人评分同步 (1.7s)
+✓   5 tests/e2e/moderation.spec.ts:4:1 › F2 契约探针：驳回、所有权、重交、旧页冲突与公开候选 (2.4s)
+✓   6 tests/e2e/draw.spec.ts:8:1 › F1 目录跨页、带筛选回跳、去除候选、抽签和回看午晚餐 (1.4s)
+✓   7 tests/e2e/draw.spec.ts:52:1 › F1 手机端支持清空、重抽、保存失败恢复、同餐替换及过期候选 (1.2s)
+✓   8 tests/e2e/draw.spec.ts:130:1 › F1 快速改餐次后忽略旧查询；收藏范围隔离与 401 回跳 (701ms)
+✓   9 tests/e2e/feedback.spec.ts:4:1 › F3 第五人上榜、改分、评论失败重试与个人评分同步 (1.6s)
+✓  10 tests/e2e/moderation.spec.ts:4:1 › F2 契约探针：驳回、所有权、重交、旧页冲突与公开候选 (2.4s)
+10 passed (21.1s)
+5 个场景各执行两次，失败 0，跳过 0。
+
+$ npm run build
+../../dist/m01-preview/index.html                           0.79 kB │ gzip:   0.40 kB
+✓ built in 2.65s
+Rollup 报告 Zod 的两个上游注释位置警告，构建退出状态 0。
+
+$ npm audit
+found 0 vulnerabilities
+
+$ npm run seed:demo && npm run seed:demo
+已创建 mock-server/data/m01-demo.sqlite。
+演示数据已存在。保留已有测试状态。
+
+服务入口冒烟检查
+GET /api/v1/health → 200 {"data":{"status":"ok"},"message":""}
+POST /api/v1/fixture/login → 404
+
+D-01 旧代码复现结果（以 S2 的 store 对同一回归断言执行）
+Test Files  1 failed (1)
+Tests  1 failed (1)
++ Received: null
+
+$ npx vitest run tests/unit/todayMeals.test.ts
+Test Files  1 passed (1)
+Tests  1 passed (1)
+
+D-03 初次正式复跑的 F1 选择器失败摘要
+Error: strict mode violation: getByRole('main').getByText('番茄鸡蛋面') resolved to 2 elements:
+复测：上方两轮 Playwright 均通过。

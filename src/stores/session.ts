@@ -1,25 +1,45 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-
-const STORAGE_KEY = 'szu-foodie-session'
-
+import { z } from 'zod'
+import { ApiError, request } from '../api/request'
+import { viewerSchema } from '../api/schemas'
+import { useTodayMeals } from '../features/draw/todayMeals'
+import { useCatalogStore } from './catalog'
+import { useSubmissionDrafts } from './submissionDrafts'
+import type { Viewer } from '../types/foodie'
 export const useSessionStore = defineStore('session', () => {
-  const stored = localStorage.getItem(STORAGE_KEY)
-  const nickname = ref(stored ? JSON.parse(stored).nickname as string : '')
-  const role = ref<'STUDENT' | 'ADMIN'>(stored ? JSON.parse(stored).role as 'STUDENT' | 'ADMIN' : 'STUDENT')
-  const isLoggedIn = computed(() => Boolean(nickname.value))
-
-  function login(nextNickname: string, nextRole: 'STUDENT' | 'ADMIN' = 'STUDENT') {
-    nickname.value = nextNickname.trim()
-    role.value = nextRole
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ nickname: nickname.value, role: role.value }))
+  const viewer = ref<Viewer | null>(null)
+  const nickname = computed(() => viewer.value?.nickname ?? '')
+  const role = computed(() => viewer.value?.role)
+  const isLoggedIn = computed(() => viewer.value !== null)
+  function clear() {
+    viewer.value = null
+    useCatalogStore().resetAccount()
+    useTodayMeals().reset()
   }
-
-  function logout() {
-    nickname.value = ''
-    role.value = 'STUDENT'
-    localStorage.removeItem(STORAGE_KEY)
+  async function restore() {
+    try {
+      viewer.value = await request('/me', viewerSchema, { handleUnauthorized: false })
+      if (viewer.value.role === 'STUDENT') await useCatalogStore().refreshFavorites()
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) throw error
+      clear()
+    }
   }
-
-  return { nickname, role, isLoggedIn, login, logout }
+  async function login(nickname: string, password: string, register: boolean) {
+    const result = await request(register ? '/auth/register' : '/auth/login', viewerSchema, {
+      method: 'POST',
+      body: { nickname, password },
+      handleUnauthorized: false,
+    })
+    clear()
+    viewer.value = result
+    if (result.role === 'STUDENT') await useCatalogStore().refreshFavorites()
+  }
+  async function logout() {
+    await request('/auth/logout', z.null(), { method: 'POST' })
+    clear()
+    useSubmissionDrafts().clear()
+  }
+  return { viewer, nickname, role, isLoggedIn, restore, clear, login, logout }
 })

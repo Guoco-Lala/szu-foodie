@@ -1,5 +1,14 @@
 # 原项目参考与贡献边界
 
+## 本次界面与素材来源
+
+- 用户提供 M01 页面截图作为集成上下文，M02 正式入口复用本仓库 M01 的请求层、抽签、评价、榜单和审核组件，基线为 `b8348e2`，作者 Guoco-Lala。分支集成后的 F1–F4 在正式入口重新执行。
+- 用户指定的博客作为留白、标题层级和页面节奏参考。M02 实现 Vue 页面及响应式样式。[界面参考](https://xn--ygr25xpohxwz.com/blog/)
+- `public/images/food.jpg` 来自 Unsplash，作为首页与种子菜品的代表性演示图，全部菜品暂共用。来源照片标识为 `photo-1546069901-ba9599a7e63c`，对应校园菜品照片待替换。[图片来源](https://images.unsplash.com/photo-1546069901-ba9599a7e63c)
+- 字体 DM Sans、Noto Sans SC 经 Google Fonts CSS 引用，网络不可用时使用系统 sans-serif。[字体服务](https://fonts.google.com/)
+
+## 前期选题参考
+
 软件工程课的[八人协作项目](https://github.com/Frident114514/exp_5/tree/345a760f58b72f374229e7a56a4047dc1726f3dc)提供选题背景和文档组织参考。深大食光独立建库，初始提交仅含本课程规划、协作配置和模板。
 
 | 参考来源 | 本项目处理方式 |

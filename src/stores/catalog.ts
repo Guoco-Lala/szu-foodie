@@ -1,35 +1,34 @@
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { dishes } from '../data/dishes'
-import type { Dish, Filters } from '../types'
-
+import { getFavorites, setFavorite } from '../api/catalog'
+import type { DishSummary } from '../types/foodie'
 export const useCatalogStore = defineStore('catalog', () => {
-  const favorites = ref<number[]>(JSON.parse(localStorage.getItem('szu-foodie-favorites') ?? '[]') as number[])
-  const filters = ref<Filters>({ query: '', meal: '全部', cafeteria: '全部', maxPrice: 30, tags: [], favoritesOnly: false })
-  const allDishes = computed(() => dishes.map((dish) => ({ ...dish, isFavorite: favorites.value.includes(dish.id) })))
-
-  const filteredDishes = computed(() => allDishes.value.filter((dish) => {
-    const queryMatch = !filters.value.query || `${dish.name}${dish.description}${dish.tags.join('')}`.includes(filters.value.query)
-    const mealMatch = filters.value.meal === '全部' || dish.mealSlots.includes(filters.value.meal)
-    const cafeteriaMatch = filters.value.cafeteria === '全部' || dish.cafeteria === filters.value.cafeteria
-    const priceMatch = dish.priceFen <= filters.value.maxPrice * 100
-    const tagsMatch = filters.value.tags.length === 0 || filters.value.tags.every((tag) => dish.tags.includes(tag))
-    const favoriteMatch = !filters.value.favoritesOnly || dish.isFavorite
-    return queryMatch && mealMatch && cafeteriaMatch && priceMatch && tagsMatch && favoriteMatch
-  }))
-
-  function toggleFavorite(id: number) {
-    favorites.value = favorites.value.includes(id) ? favorites.value.filter((item) => item !== id) : [...favorites.value, id]
-    localStorage.setItem('szu-foodie-favorites', JSON.stringify(favorites.value))
+  const favorites = ref<DishSummary[]>([])
+  let scope = 0
+  const pending = ref<number[]>([])
+  function resetAccount() {
+    scope += 1
+    favorites.value = []
+    pending.value = []
   }
-
-  function clearFilters() {
-    filters.value = { query: '', meal: '全部', cafeteria: '全部', maxPrice: 30, tags: [], favoritesOnly: false }
+  async function refreshFavorites() {
+    const account = scope
+    const result = await getFavorites()
+    if (account === scope) favorites.value = result.items
   }
-
-  function getDish(id: number): Dish | undefined {
-    return allDishes.value.find((dish) => dish.id === id)
+  async function toggleFavorite(id: number) {
+    if (pending.value.includes(id)) return
+    const account = scope
+    pending.value.push(id)
+    try {
+      await setFavorite(id, !favorites.value.some((dish) => dish.id === id))
+      if (account === scope) await refreshFavorites()
+    } finally {
+      if (account === scope) pending.value = pending.value.filter((item) => item !== id)
+    }
   }
-
-  return { dishes: allDishes, filters, filteredDishes, favorites, toggleFavorite, clearFilters, getDish }
+  function isFavorite(id: number) {
+    return favorites.value.some((dish) => dish.id === id)
+  }
+  return { favorites, pending, resetAccount, refreshFavorites, toggleFavorite, isFavorite }
 })

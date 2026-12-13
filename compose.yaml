@@ -1,0 +1,13 @@
+services:
+  foodie:
+    build: .
+    ports:
+      - '127.0.0.1:3001:3001'
+    environment:
+      SEED_DEMO: ${SEED_DEMO:-true}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - foodie-data:/data
+    restart: unless-stopped
+volumes:
+  foodie-data:

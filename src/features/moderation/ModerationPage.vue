@@ -1,0 +1,245 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { getReviewDishes, reviewDish } from '../../api/moderation'
+import { ApiError, errorMessage } from '../../api/request'
+import {
+  dishStatuses,
+  mealLabels,
+  type DishStatus,
+  type Page,
+  type ReviewDecision,
+  type ReviewDish,
+} from '../../types/foodie'
+import { localTimestamp, money } from '../presentation'
+import '../m01.css'
+
+const statusLabels: Record<DishStatus, string> = {
+  PENDING: '待审核',
+  APPROVED: '已通过',
+  REJECTED: '已驳回',
+}
+const status = ref<DishStatus>('PENDING')
+const pageNumber = ref(1)
+const applications = ref<Page<ReviewDish>>()
+const selectedId = ref<number>()
+const refresh = ref(0)
+const isLoading = ref(true)
+const isSaving = ref(false)
+const loadError = ref('')
+const reviewError = ref('')
+const notice = ref('')
+const reason = ref('')
+const hasConflict = ref(false)
+const selected = computed(() => applications.value?.items.find(({ id }) => id === selectedId.value))
+const reasonLength = computed(() => [...reason.value.trim()].length)
+const hasValidReason = computed(() => reasonLength.value > 0 && reasonLength.value <= 500)
+
+function selectDish(id: number | undefined) {
+  selectedId.value = id
+  reason.value = ''
+  reviewError.value = ''
+  hasConflict.value = false
+}
+
+function selectStatus(value: DishStatus) {
+  if (status.value === value) return
+  status.value = value
+  pageNumber.value = 1
+  notice.value = ''
+  selectDish(undefined)
+}
+
+watch(
+  [status, pageNumber, refresh],
+  async (_, __, onCleanup) => {
+    const controller = new AbortController()
+    const { signal } = controller
+    onCleanup(() => controller.abort())
+    isLoading.value = true
+    loadError.value = ''
+    try {
+      const data = await getReviewDishes(status.value, pageNumber.value, signal)
+      if (signal.aborted) return
+      if (!data.items.length && pageNumber.value > 1) {
+        pageNumber.value -= 1
+        return
+      }
+      applications.value = data
+      if (!data.items.some(({ id }) => id === selectedId.value)) selectDish(data.items[0]?.id)
+      hasConflict.value = false
+    } catch (error) {
+      if (!signal.aborted) loadError.value = errorMessage(error)
+    } finally {
+      if (!signal.aborted) isLoading.value = false
+    }
+  },
+  { immediate: true },
+)
+
+async function saveReview(decision: ReviewDecision['decision']) {
+  const dish = selected.value
+  if (!dish || isSaving.value || isLoading.value || hasConflict.value) return
+  if (decision === 'REJECT' && !hasValidReason.value) return
+  isSaving.value = true
+  reviewError.value = ''
+  notice.value = ''
+  try {
+    const body: ReviewDecision =
+      decision === 'APPROVE'
+        ? { decision, version: dish.version }
+        : { decision, version: dish.version, reason: reason.value.trim() }
+    const result = await reviewDish(dish.id, body)
+    notice.value = `「${result.name}」${statusLabels[result.status]}。`
+    refresh.value += 1
+  } catch (error) {
+    reviewError.value = errorMessage(error)
+    hasConflict.value = error instanceof ApiError && error.status === 409
+  } finally {
+    isSaving.value = false
+  }
+}
+
+function reload() {
+  reviewError.value = ''
+  refresh.value += 1
+}
+</script>
+
+<template>
+  <main class="m01-page">
+    <header class="m01-heading">
+      <h1>菜品审核</h1>
+      <p>核对投稿资料，决定是否公开展示。</p>
+    </header>
+    <div class="m01-actions m01-review-tabs" role="group" aria-label="审核状态">
+      <button
+        v-for="entry in dishStatuses"
+        :key="entry"
+        type="button"
+        :aria-pressed="status === entry"
+        :disabled="isSaving"
+        @click="selectStatus(entry)"
+      >
+        {{ statusLabels[entry] }}
+      </button>
+    </div>
+    <p v-if="notice" role="status" class="m01-success">{{ notice }}</p>
+    <section v-if="isLoading || loadError || !applications?.items.length" class="m01-card">
+      <p v-if="isLoading" role="status">正在读取投稿…</p>
+      <div v-else-if="loadError">
+        <p role="alert" class="m01-error">{{ loadError }}</p>
+        <button type="button" @click="reload">重试列表</button>
+      </div>
+      <p v-else>暂无{{ statusLabels[status] }}的投稿。</p>
+    </section>
+    <div v-else class="m01-review-grid">
+      <section class="m01-card">
+        <div class="m01-section-title">
+          <h2>{{ statusLabels[status] }}的投稿</h2>
+          <span>{{ applications.total }} 条</span>
+        </div>
+        <ul class="m01-review-list">
+          <li v-for="dish in applications.items" :key="dish.id">
+            <button
+              type="button"
+              :aria-pressed="selectedId === dish.id"
+              :disabled="isSaving"
+              @click="selectDish(dish.id)"
+            >
+              <strong>{{ dish.name }}</strong><small
+                >{{ dish.cafeteria }} · {{ dish.window }}</small
+              >
+            </button>
+          </li>
+        </ul>
+        <div v-if="applications.total > applications.pageSize" class="m01-actions">
+          <button type="button" :disabled="pageNumber === 1 || isSaving" @click="pageNumber -= 1">
+            上一页
+          </button>
+          <span>第 {{ pageNumber }} 页</span>
+          <button
+            type="button"
+            :disabled="pageNumber * applications.pageSize >= applications.total || isSaving"
+            @click="pageNumber += 1"
+          >
+            下一页
+          </button>
+        </div>
+      </section>
+      <article v-if="selected" class="m01-card">
+        <div class="m01-section-title">
+          <h2>{{ selected.name }}</h2>
+          <span class="m01-tag">{{ statusLabels[selected.status] }}</span>
+        </div>
+        <img
+          v-if="selected.imageUrl"
+          class="m01-review-photo"
+          :src="selected.imageUrl"
+          :alt="selected.name"
+        />
+        <p>{{ selected.description || '投稿未附菜品说明。' }}</p>
+        <dl class="m01-review-info">
+          <div>
+            <dt>窗口</dt>
+            <dd>
+              {{ selected.campus }} · {{ selected.cafeteria }} · {{ selected.floor }} ·
+              {{ selected.window }}
+            </dd>
+          </div>
+          <div>
+            <dt>价格</dt>
+            <dd>{{ money(selected.priceFen) }}</dd>
+          </div>
+          <div>
+            <dt>供应餐次</dt>
+            <dd>{{ selected.mealSlots.map((meal) => mealLabels[meal]).join('、') }}</dd>
+          </div>
+          <div>
+            <dt>口味</dt>
+            <dd>{{ selected.tags.join('、') || '未标注' }}</dd>
+          </div>
+          <div>
+            <dt>投稿人</dt>
+            <dd>{{ selected.ownerNickname }}</dd>
+          </div>
+          <div>
+            <dt>版本与更新时间</dt>
+            <dd>第 {{ selected.version }} 版 · {{ localTimestamp(selected.updatedAt) }}</dd>
+          </div>
+          <div v-if="selected.reason">
+            <dt>驳回原因</dt>
+            <dd>{{ selected.reason }}</dd>
+          </div>
+        </dl>
+        <form
+          v-if="selected.status === 'PENDING'"
+          class="m01-review-form"
+          @submit.prevent="saveReview('REJECT')"
+        >
+          <label
+            >驳回原因<textarea
+              v-model="reason"
+              rows="3"
+              placeholder="填写需要投稿人补充或更正的内容"
+              :disabled="isSaving || hasConflict"
+            />
+          </label>
+          <small>{{ reasonLength }} / 500</small>
+          <p v-if="reviewError" role="alert" class="m01-error">{{ reviewError }}</p>
+          <button v-if="hasConflict" type="button" @click="reload">刷新审核资料</button>
+          <div v-else class="m01-actions">
+            <button
+              class="m01-primary"
+              type="button"
+              :disabled="isSaving"
+              @click="saveReview('APPROVE')"
+            >
+              通过投稿
+            </button>
+            <button type="submit" :disabled="!hasValidReason || isSaving">驳回投稿</button>
+          </div>
+        </form>
+      </article>
+    </div>
+  </main>
+</template>
