@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useSessionStore } from './stores/session'
+
+const route = useRoute()
+const router = useRouter()
+const session = useSessionStore()
+const menuOpen = ref(false)
+
+watch(() => route.fullPath, () => { menuOpen.value = false })
+
+function signOut() {
+  session.logout()
+  router.push('/')
+}
+</script>
+
+<template>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="container nav-wrap">
+        <RouterLink class="brand" to="/" aria-label="深大食光首页">
+          <span class="brand-mark">食</span>
+          <span><strong>深大食光</strong><small>找到今天想吃的</small></span>
+        </RouterLink>
+        <button class="menu-button" type="button" aria-label="打开菜单" @click="menuOpen = !menuOpen">☰</button>
+        <nav class="main-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
+          <RouterLink to="/explore">发现菜品</RouterLink>
+          <RouterLink to="/today">今天吃什么</RouterLink>
+          <RouterLink to="/publish">投稿</RouterLink>
+          <RouterLink v-if="session.isLoggedIn" to="/profile">个人中心</RouterLink>
+          <RouterLink v-else class="nav-login" to="/login">登录 / 注册</RouterLink>
+          <button v-if="session.isLoggedIn" class="text-button" type="button" @click="signOut">退出</button>
+        </nav>
+      </div>
+    </header>
+    <main><RouterView /></main>
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div><span class="footer-logo">食</span><p>在深大，每一餐都有自己的答案。</p></div>
+        <div><p class="footer-label">探索</p><RouterLink to="/explore">菜品目录</RouterLink><RouterLink to="/today">随机一餐</RouterLink></div>
+        <div><p class="footer-label">参与</p><RouterLink to="/publish">投稿新菜</RouterLink><RouterLink to="/profile/submissions">我的投稿</RouterLink></div>
+      </div>
+      <div class="container footer-bottom"><span>© 2026 SZU Foodie</span><span>粤海校区 · 让选择轻松一点</span></div>
+    </footer>
+  </div>
+</template>
