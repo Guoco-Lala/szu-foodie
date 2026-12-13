@@ -19,7 +19,12 @@ const router = createRouter({
     { path: '/today', component: TodayEntry, meta: { role: 'STUDENT' } },
     { path: '/profile', component: ProfilePage, meta: { role: 'STUDENT' } },
     { path: '/login', component: LoginPage },
-    { path: '/admin/reviews', redirect: '/explore', meta: { role: 'ADMIN' } },
+    { path: '/rankings', component: () => import('../../src/features/rankings/RankingsPage.vue') },
+    {
+      path: '/admin/reviews',
+      component: () => import('../../src/features/moderation/ModerationPage.vue'),
+      meta: { role: 'ADMIN' },
+    },
   ],
 })
 const pinia = createPinia()

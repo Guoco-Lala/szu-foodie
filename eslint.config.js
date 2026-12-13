@@ -17,6 +17,8 @@ export default tseslint.config(
         HTMLInputElement: 'readonly',
         AbortController: 'readonly',
         URL: 'readonly',
+        HTMLElement: 'readonly',
+        ResizeObserver: 'readonly',
       },
     },
   },

@@ -32,6 +32,7 @@ async function signOut() {
       <nav aria-label="页面导航">
         <RouterLink to="/explore">探索</RouterLink>
         <RouterLink to="/today">今天吃什么</RouterLink>
+        <RouterLink to="/rankings">美食榜</RouterLink>
         <RouterLink v-if="viewer?.role === 'STUDENT'" to="/profile">我的记录</RouterLink>
         <RouterLink v-if="viewer?.role === 'ADMIN'" to="/admin/reviews">审核</RouterLink>
       </nav>

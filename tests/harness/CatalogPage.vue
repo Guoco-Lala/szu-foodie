@@ -3,6 +3,8 @@ import { ref, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { errorMessage, request } from '../../src/api/request'
 import { dishSchema, pageSchema } from '../../src/api/schemas'
+import DishFeedback from '../../src/features/reviews/DishFeedback.vue'
+import { viewer } from './session'
 import { money } from '../../src/features/presentation'
 import type { DishSummary } from '../../src/types/foodie'
 
@@ -60,6 +62,7 @@ watchEffect(async (onCleanup) => {
         </h2>
         <p>{{ dish.cafeteria }} · {{ dish.window }} · {{ money(dish.priceFen) }}</p>
       </article>
+      <DishFeedback v-if="dishId && dishes[0]" :dish-id="dishes[0].id" :viewer="viewer" />
       <div v-if="!dishId" class="m01-actions">
         <button type="button" :disabled="page === 1 || isLoading" @click="page -= 1">上一页</button>
         <span>第 {{ page }} 页</span>
