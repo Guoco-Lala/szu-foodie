@@ -71,7 +71,7 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await page.getByRole('link', { name: '带条件去抽签', exact: false }).click()
   await expect(page.getByRole('checkbox', { name: /F2 滑蛋饭\s+90 号窗口/ })).toBeChecked()
   await page.screenshot({
-    path: 'tests/evidence/M02/2026-12-13/F2-正式重交与候选.png',
+    path: test.info().outputPath('F2-正式重交与候选.png'),
     fullPage: true,
   })
   await adminContext.close()
@@ -108,7 +108,7 @@ test('手机布局、目录失败重试、空结果与注册', async ({ page }) 
   await page.getByLabel('关键词', { exact: true }).fill('不存在的菜')
   await page.getByLabel('关键词', { exact: true }).press('Tab')
   await expect(page.getByRole('heading', { name: '还没有找到合适的菜' })).toBeVisible()
-  await page.screenshot({ path: 'tests/evidence/M02/2026-12-13/手机空结果.png', fullPage: true })
+  await page.screenshot({ path: test.info().outputPath('手机空结果.png'), fullPage: true })
   await page.goto('/login')
   await page.getByRole('button', { name: '第一次来？创建账号' }).click()
   await page.getByLabel('昵称', { exact: true }).fill('新注册学生')
@@ -147,7 +147,7 @@ test('F1 正式入口双餐确认、范围传递、排除与刷新', async ({ pa
   await expect(page.locator('#meals').getByRole('heading', { name: '牛肉卷' })).toBeVisible()
   await expect(page.locator('#meals').getByRole('heading', { name: second })).toBeVisible()
   await page.screenshot({
-    path: 'tests/evidence/M02/2026-12-13/F1-双餐个人中心.png',
+    path: test.info().outputPath('F1-双餐个人中心.png'),
     fullPage: true,
   })
 })
@@ -178,7 +178,7 @@ test('F3 正式详情第五人评分、修改、榜单与个人评价', async ({
   await expect(page.locator('.m01-rank-score strong')).toHaveText('3.4')
   await expect(page.getByText('5 人评分')).toBeVisible()
   await page.screenshot({
-    path: 'tests/evidence/M02/2026-12-13/F3-正式榜单改分.png',
+    path: test.info().outputPath('F3-正式榜单改分.png'),
     fullPage: true,
   })
 })
@@ -267,7 +267,7 @@ test('正式首页与手机发现布局、资源及运行时检查', async ({ pa
   await expect(page).toHaveTitle(/深大食光/)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.locator('vite-error-overlay')).toHaveCount(0)
-  await page.screenshot({ path: 'tests/evidence/M02/2026-12-13/首页桌面.png', fullPage: true })
+  await page.screenshot({ path: test.info().outputPath('首页桌面.png'), fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/explore?meal=DINNER')
   await expect(page.locator('.dish-card')).not.toHaveCount(0)
@@ -278,7 +278,7 @@ test('正式首页与手机发现布局、资源及运行时检查', async ({ pa
     .getByRole('link', { name: '发现菜品' })
     .click()
   await expect(page.getByRole('heading', { name: '校园菜品目录' })).toBeVisible()
-  await page.screenshot({ path: 'tests/evidence/M02/2026-12-13/发现手机.png', fullPage: true })
+  await page.screenshot({ path: test.info().outputPath('发现手机.png'), fullPage: true })
   expect(errors).toEqual([])
   expect(failedResources).toEqual([])
 })

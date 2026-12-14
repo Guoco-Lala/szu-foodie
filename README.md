@@ -6,7 +6,7 @@
 
 本仓库只围绕校园菜品展开。学生使用桌面或手机浏览器选餐、评价和投稿，管理员核对菜品信息。所有模块共用同一份菜品目录。
 
-**当前进度**　M02 正式入口已集成 M01 抽签、评价、榜单与审核，账号、发现、投稿和个人中心已完成本地联调。代码与部署文件已整理，线上发布按本次交付约定稍后处理。同伴复核待执行。[验收证据](tests/evidence/M02/2026-12-13/README.md)
+**当前进度**　M02 正式入口已集成 M01 抽签、评价、榜单与审核，账号、发现、投稿和个人中心已完成本地联调。M01 与 M02 的正式集成版经过两侧本地复跑，线上发布待安排。[M01 集成复核](tests/evidence/M01/2026-12-14-integration/README.md) · [M02 验收证据](tests/evidence/M02/2026-12-13/README.md)
 
 **开发周**　2026 年 12 月 13–19 日开发上线，20–21 日复验与彩排，暂定 22 日左右汇报。[每日分工](specs/one-week-plan.md) · [代码开发规范](specs/coding-standards.md)
 
@@ -40,7 +40,7 @@
 
 ## 本地预览
 
-使用 Node.js 24，运行 `npm ci`，两个终端分别执行 `$env:SEED_DEMO='true'; npm run dev:api` 和 `npm run dev`，打开 <http://127.0.0.1:5173>。演示账号学生甲、学生乙、管理员，密码均为 `Foodie2026!`。运行与验收细节见[工程入口](src/README.md)。
+使用 Node.js 24，运行 `npm ci`。macOS 和 Linux 两个终端分别执行 `SEED_DEMO=true npm run dev:api` 和 `npm run dev`，打开 <http://127.0.0.1:5173>。演示账号学生甲、学生乙、管理员，密码均为 `Foodie2026!`。[macOS 与 Windows 完整运行步骤及 F1–F4](deliverables/人工运行与验收.md) · [工程入口](src/README.md)
 
 生产构建使用 `npm run build`，启动使用 `npm start`，默认端口 3001。[部署文件与复验步骤](deploy/README.md) · [八章项目文档](deliverables/项目文档.md) · [M02 个人报告草稿](deliverables/个人报告-M02.md) · [设计系统](specs/design-system.md)
 

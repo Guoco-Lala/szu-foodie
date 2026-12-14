@@ -4,6 +4,8 @@
 
 使用 Node.js 24 和 npm。在根目录运行 `npm ci`，再在两个终端执行以下命令。
 
+macOS 或 Linux 的 API 终端使用 `SEED_DEMO=true npm run dev:api`。Windows PowerShell 使用以下命令。
+
 ```powershell
 $env:SEED_DEMO='true'
 npm run dev:api
@@ -15,7 +17,7 @@ npm run dev
 
 打开 <http://127.0.0.1:5173>。演示账号为学生甲、学生乙、学生丙、学生丁、学生戊和管理员，密码 `Foodie2026!`。API 在 3001，Vite 同源代理 `/api`。数据保存在 `mock-server/data/foodie.sqlite`，图片保存在 `mock-server/uploads`，首次启动填充空库，重启保留业务数据。
 
-`npm run build` 生成 `dist`，`npm start` 启动同时提供前端与 API 的生产入口。环境、容器、持久化和上线复验见[部署交接](../deploy/README.md)。
+`npm run build` 生成 `dist`，`npm start` 启动同时提供前端与 API 的生产入口。完整的手动启动和 F1–F4 验收见[人工运行指南](../deliverables/人工运行与验收.md)。环境、容器、持久化和上线复验见[部署交接](../deploy/README.md)。
 
 ## 检查命令
 
@@ -30,7 +32,7 @@ npm run dev
 | `npm run build` | 类型检查及正式前端构建 |
 | `npm audit` | 依赖审计 |
 
-首次浏览器测试可运行 `npx playwright install chromium`。已有 Edge 时，PowerShell 使用 `$env:PLAYWRIGHT_CHANNEL='msedge'` 后执行两套浏览器命令。测试服务自动使用独立端口和临时数据库，结束后清理。正式应用测试使用 5178/3008，M01 预览使用 4310/4311。两套脚本顺序执行。
+首次浏览器测试可运行 `npx playwright install chromium`。已有 Edge 时，PowerShell 使用 `$env:PLAYWRIGHT_CHANNEL='msedge'` 后执行两套浏览器命令。测试服务自动使用独立端口和临时数据库，结束后清理。浏览器截图输出到 `test-results`。正式应用测试使用 5178/3008，M01 预览使用 4310/4311。两套脚本顺序执行。
 
 ## 目录与交接
 
