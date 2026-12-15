@@ -65,9 +65,7 @@ async function favorite(id: number) {
             <span v-else class="dish-placeholder" aria-hidden="true">食</span>
           </div>
           <div class="detail-copy">
-            <p class="dish-location">
-              {{ dish.campus }} · {{ dish.cafeteria }} · {{ dish.window }}
-            </p>
+            <p class="dish-location">{{ dish.cafeteria }} · {{ dish.window }}</p>
             <h1>{{ dish.name }}</h1>
             <p class="detail-description">{{ dish.description }}</p>
             <div class="detail-meta">

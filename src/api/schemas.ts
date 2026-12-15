@@ -66,8 +66,10 @@ export const commentSchema = z.object({
   content: z.string(),
   createdAt: dateTime,
 })
+const rankingItemSchema = dishSchema.extend({ average, count, distribution: distributionSchema })
 export const rankingsSchema = z.object({
-  items: z.array(dishSchema.extend({ average, count, distribution: distributionSchema })),
+  items: z.array(rankingItemSchema),
+  demoItems: z.array(rankingItemSchema).default([]),
   cafeterias: z.array(z.string()),
 })
 export const reviewDishSchema = dishSchema.extend({

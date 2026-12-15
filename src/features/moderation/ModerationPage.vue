@@ -215,7 +215,7 @@ function reload() {
           <div>
             <dt>窗口</dt>
             <dd>
-              {{ selected.campus }} · {{ selected.cafeteria }} · {{ selected.floor }} ·
+              {{ selected.cafeteria }} · {{ selected.floor }} ·
               {{ selected.window }}
             </dd>
           </div>

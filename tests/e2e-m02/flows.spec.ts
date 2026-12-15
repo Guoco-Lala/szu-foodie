@@ -11,6 +11,7 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await page.goto('/publish')
   await login(page, '学生乙')
   await expect(page).toHaveURL(/publish/)
+  await expect(page.getByLabel('校区', { exact: false })).toHaveCount(0)
   await page.getByLabel('菜品名称 *', { exact: true }).fill('F2 滑蛋饭')
   await page.getByRole('combobox', { name: '所在食堂 *', exact: true }).selectOption('荔天餐厅')
   await page.getByLabel('楼层 *', { exact: true }).fill('2 层')

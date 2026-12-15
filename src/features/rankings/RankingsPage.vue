@@ -1,22 +1,19 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { ref, watch } from 'vue'
 import { errorMessage } from '../../api/request'
 import { getRankings } from '../../api/rankings'
 import type { RankingItem } from '../../types/foodie'
-import { money } from '../presentation'
 import CafeteriaSelect from '../../components/CafeteriaSelect.vue'
-import StarChart from './StarChart.vue'
+import RankingBoard from './RankingBoard.vue'
 import '../m01.css'
 
 const cafeteria = ref('')
 const cafeterias = ref<string[]>([])
 const items = ref<RankingItem[]>([])
-const selectedId = ref<number>()
+const demoItems = ref<RankingItem[]>([])
 const refresh = ref(0)
 const error = ref('')
 const isLoading = ref(true)
-const selected = computed(() => items.value.find(({ id }) => id === selectedId.value))
 
 watch(
   [cafeteria, refresh],
@@ -31,7 +28,7 @@ watch(
       if (signal.aborted) return
       items.value = data.items
       cafeterias.value = data.cafeterias
-      if (!selected.value) selectedId.value = data.items[0]?.id
+      demoItems.value = data.demoItems
     } catch (cause) {
       if (!signal.aborted) error.value = errorMessage(cause)
     } finally {
@@ -62,35 +59,17 @@ watch(
       </div>
       <p v-else>当前没有达到五人评分门槛的菜品。</p>
     </section>
-    <div v-else class="m01-rank-grid">
-      <section class="m01-card">
-        <h2>{{ cafeteria || '综合榜' }}</h2>
-        <ol class="m01-rank-list">
-          <li v-for="(item, index) in items" :key="item.id">
-            <span class="m01-rank-number">{{ index + 1 }}</span>
-            <div>
-              <RouterLink :to="`/dishes/${item.id}`">{{ item.name }}</RouterLink>
-              <small>{{ item.cafeteria }} · {{ money(item.priceFen) }}</small>
-            </div>
-            <div class="m01-rank-score">
-              <strong>{{ item.average.toFixed(1) }}</strong>
-              <small>{{ item.count }} 人评分</small>
-            </div>
-            <button
-              type="button"
-              :aria-pressed="selectedId === item.id"
-              :aria-label="`${item.name}星级分布`"
-              @click="selectedId = item.id"
-            >
-              分布
-            </button>
-          </li>
-        </ol>
-      </section>
-      <section v-if="selected" class="m01-card">
-        <h2>{{ selected.name }} · 星级分布</h2>
-        <StarChart :distribution="selected.distribution" />
-      </section>
-    </div>
+    <RankingBoard v-else :items="items" :title="cafeteria || '综合榜'" />
+    <section
+      v-if="!isLoading && !error && demoItems.length"
+      class="m01-demo-rankings"
+      aria-labelledby="demo-rankings-title"
+    >
+      <header class="m01-heading">
+        <h2 id="demo-rankings-title">演示榜单</h2>
+        <p>示例星级用于展示榜单功能。真实评分在上方独立统计。</p>
+      </header>
+      <RankingBoard :items="demoItems" :title="cafeteria || '演示排行'" demo />
+    </section>
   </div>
 </template>

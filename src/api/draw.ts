@@ -3,7 +3,7 @@ import type { DishFilters, Meal } from '../types/foodie'
 import { candidatesSchema, mealChoiceSchema, todayMealsSchema } from './schemas'
 import { request } from './request'
 
-const textFilters = ['q', 'campus', 'cafeteria', 'floor'] as const
+const textFilters = ['q', 'cafeteria', 'floor'] as const
 const priceFilters = ['minFen', 'maxFen'] as const
 
 export function filterQuery(filters: DishFilters): URLSearchParams {
@@ -31,7 +31,6 @@ export function readFilterQuery(query: URLSearchParams): DishFilters {
   const cafeteria = query.get('cafeteria') || undefined
   return {
     q: query.get('q') ?? undefined,
-    campus: query.get('campus') ?? undefined,
     cafeteria: cafeteria ? (standardCafeteria(cafeteria) ?? cafeteria) : undefined,
     floor: query.get('floor') ?? undefined,
     minFen: parsePrice(query.get('minFen')),

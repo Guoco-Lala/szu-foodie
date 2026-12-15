@@ -17,7 +17,6 @@ const drafts = useSubmissionDrafts()
 const draftKey = `${useSessionStore().viewer?.id}:${isAdminEdit ? 'admin:' : ''}${editId ?? 'new'}`
 const draft = ref<DishDraft>({
   name: '',
-  campus: '粤海',
   cafeteria: '',
   floor: '',
   window: '',
@@ -129,7 +128,19 @@ async function submit() {
       .split(/[,，、]/)
       .map((tag) => tag.trim())
       .filter(Boolean)
-    const fields = { ...draft.value, priceFen, tags }
+    const { name, cafeteria, floor, window, mealSlots, imageId, description, version } = draft.value
+    const fields = {
+      name,
+      cafeteria,
+      floor,
+      window,
+      mealSlots,
+      imageId,
+      description,
+      version,
+      priceFen,
+      tags,
+    }
     if (isAdminEdit && editId) {
       await editManagedDish(editId, { ...fields, imageId: fields.imageId || null })
     } else {
@@ -202,8 +213,6 @@ onBeforeUnmount(() => {
                 required
                 maxlength="60"
                 placeholder="例如：港式滑蛋饭" /></label
-            ><label
-              >校区 *<input v-model="draft.campus" type="text" required maxlength="60" /></label
             ><label
               >所在食堂 *<CafeteriaSelect
                 v-model="draft.cafeteria"

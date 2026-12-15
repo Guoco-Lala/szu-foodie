@@ -61,7 +61,7 @@ function onToggle(id: number, event: Event) {
 }
 
 function context(dish: DishSummary) {
-  return [dish.campus, dish.cafeteria, dish.floor, dish.window].join(' · ')
+  return [dish.cafeteria, dish.floor, dish.window].join(' · ')
 }
 
 async function startDraw() {
@@ -78,7 +78,7 @@ async function restartDraw() {
 
 const matchedFilters = computed(() => {
   const { q, minFen, maxFen, tags, favoritesOnly } = filters.value
-  const matched = [filters.value.campus, filters.value.cafeteria, filters.value.floor]
+  const matched = [filters.value.cafeteria, filters.value.floor]
   if (q) matched.push(`关键词 ${q}`)
   if (minFen !== undefined) matched.push(`最低 ${money(minFen)}`)
   if (maxFen !== undefined) matched.push(`最高 ${money(maxFen)}`)

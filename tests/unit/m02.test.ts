@@ -118,7 +118,6 @@ it('U-C2/F2 图片校验与权限、重复检测、原作者重交和审核版�
     ).toBe(400)
     const draft = {
       name: '测试滑蛋饭',
-      campus: '粤海',
       cafeteria: '南区食堂',
       floor: '1 层',
       window: '99 号窗口',

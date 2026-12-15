@@ -113,13 +113,14 @@ function editDish(
         .get(input.imageId, adminId)
       if (!owned) forbidden('替换时请选择本人上传的图片。')
     }
-    ensureUniqueDish(db, input, id)
+    const campus = input.campus ?? rowText(row.campus)
+    ensureUniqueDish(db, input, id, campus)
     db.prepare(
       `UPDATE dishes SET name=?, campus=?, cafeteria=?, floor=?, window=?, price_fen=?,
         tags=?, image_id=?, description=?, version=version+1, updated_at=? WHERE id=?`,
     ).run(
       input.name,
-      input.campus,
+      campus,
       input.cafeteria,
       input.floor,
       input.window,

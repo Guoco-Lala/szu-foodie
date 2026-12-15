@@ -16,7 +16,7 @@ onMounted(async () => {
   cafeteriaOptions.value = await getCafeterias().catch(() => [])
 })
 
-function text(event: Event, key: 'q' | 'campus' | 'floor') {
+function text(event: Event, key: 'q' | 'floor') {
   if (event.target instanceof HTMLInputElement) update(key, event.target.value)
 }
 
@@ -47,7 +47,6 @@ function price(event: Event, key: 'minFen' | 'maxFen') {
     <label
       >关键词<input :value="modelValue.q" placeholder="菜名" @change="text($event, 'q')"
     /></label>
-    <label>校区<input :value="modelValue.campus" @change="text($event, 'campus')" /></label>
     <label
       >食堂<CafeteriaSelect
         :model-value="modelValue.cafeteria ?? ''"

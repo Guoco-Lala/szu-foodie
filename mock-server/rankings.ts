@@ -4,6 +4,7 @@ import type { RankingItem } from '../src/types/foodie'
 import { dishSummary, rowNumber, rowText, type Database } from './database'
 import { distribution, ratingColumns } from './feedback'
 import { send, textField } from './http'
+import { demoRankings } from './source-dishes'
 
 export function topDishes(db: Database, cafeteria?: string): RankingItem[] {
   return db
@@ -27,7 +28,7 @@ export function topDishes(db: Database, cafeteria?: string): RankingItem[] {
     }))
 }
 
-export function rankingRoutes(db: Database) {
+export function rankingRoutes(db: Database, showDemoRankings: boolean) {
   const router = Router()
   router.get('/rankings', (req, res) => {
     const cafeteria =
@@ -36,8 +37,10 @@ export function rankingRoutes(db: Database) {
       .prepare("SELECT DISTINCT cafeteria FROM dishes WHERE status = 'APPROVED' ORDER BY cafeteria")
       .all()
       .map((row) => rowText(row.cafeteria))
+    const filter = cafeteria ? (standardCafeteria(cafeteria) ?? cafeteria) : undefined
     send(res, {
-      items: topDishes(db, cafeteria ? (standardCafeteria(cafeteria) ?? cafeteria) : undefined),
+      items: topDishes(db, filter),
+      demoItems: showDemoRankings ? demoRankings(db, filter) : [],
       cafeterias,
     })
   })

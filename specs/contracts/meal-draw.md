@@ -6,7 +6,7 @@ M02 负责供应餐次、公共筛选控件、完整候选接口、个人中心�
 
 ## 1. 划定范围
 
-从首页进入时先选午餐 LUNCH 或晚餐 DINNER。从探索页进入时保留原条件。筛选区提供关键词 q、校区 campus、食堂 cafeteria、楼层 floor、价格上下限 minFen/maxFen、口味 tags 和仅收藏 favoritesOnly。空条件不限，价格含上下界，同组多选标签匹配任一，跨组条件同时满足。最低价超过最高价时就地提示。
+从首页进入时先选午餐 LUNCH 或晚餐 DINNER。从探索页进入时保留原条件。筛选区提供关键词 q、食堂 cafeteria、楼层 floor、价格上下限 minFen/maxFen、口味 tags 和仅收藏 favoritesOnly。空条件不限，价格含上下界，同组多选标签匹配任一，跨组条件同时满足。最低价超过最高价时就地提示。
 
 ```http
 GET /api/v1/dishes/candidates?meal=DINNER&campus=粤海&cafeteria=示例一食堂&minFen=1000&maxFen=2000&tags=微辣,清淡&favoritesOnly=true

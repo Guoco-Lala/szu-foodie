@@ -1,14 +1,14 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { legacyDishLocation, standardCafeteria } from '../src/types/cafeterias'
-import { dishSummary, transaction, type Database, type Row } from './database'
+import { dishSummary, rowText, transaction, type Database, type Row } from './database'
 import { bodyRecord, conflict, forbidden, notFound, pagination, positiveId, send } from './http'
 import { requireViewer } from './session'
 
 const text = z.string().trim().min(1).max(60)
 export const dishFieldsSchema = z.object({
   name: text,
-  campus: text,
+  campus: text.optional(),
   cafeteria: text.refine((value) => standardCafeteria(value) !== undefined),
   floor: text,
   window: text,
@@ -42,20 +42,28 @@ function validateRelations(
   input: z.infer<typeof draftSchema>,
   ownerId: number,
   id = 0,
+  campus = input.campus ?? defaultCampus,
 ) {
   const image = db
     .prepare('SELECT id FROM images WHERE id = ? AND owner_id = ?')
     .get(input.imageId, ownerId)
   if (!image) forbidden('请选择本人上传的图片。')
-  ensureUniqueDish(db, input, id)
+  ensureUniqueDish(db, input, id, campus)
 }
 
-export function ensureUniqueDish(db: Database, input: z.infer<typeof dishFieldsSchema>, id = 0) {
+const defaultCampus = '粤海'
+
+export function ensureUniqueDish(
+  db: Database,
+  input: z.infer<typeof dishFieldsSchema>,
+  id: number,
+  campus: string,
+) {
   const duplicate = db
     .prepare(
       'SELECT id FROM dishes WHERE campus = ? AND cafeteria = ? AND floor = ? AND window = ? AND name = ? AND id != ?',
     )
-    .get(input.campus, input.cafeteria, input.floor, input.window, input.name, id)
+    .get(campus, input.cafeteria, input.floor, input.window, input.name, id)
   if (duplicate) conflict('相同位置已有同名菜品，请核对菜名和窗口。')
 }
 export function standardizeDishLocation<T extends { cafeteria: string; window: string }>(
@@ -109,7 +117,7 @@ export function submissionRoutes(db: Database) {
         )
         .run(
           input.name,
-          input.campus,
+          input.campus ?? defaultCampus,
           input.cafeteria,
           input.floor,
           input.window,
@@ -136,12 +144,13 @@ export function submissionRoutes(db: Database) {
       if (current.owner_id !== viewer.id) forbidden()
       if (current.status !== 'REJECTED' || current.version !== input.version)
         conflict('投稿状态或版本已变化，请重新加载。')
-      validateRelations(db, input, viewer.id, id)
+      const campus = input.campus ?? rowText(current.campus)
+      validateRelations(db, input, viewer.id, id, campus)
       db.prepare(
         "UPDATE dishes SET name=?, campus=?, cafeteria=?, floor=?, window=?, price_fen=?, tags=?, image_id=?, description=?, status='PENDING', version=version+1, reason=NULL, reviewer_id=NULL, updated_at=? WHERE id=?",
       ).run(
         input.name,
-        input.campus,
+        campus,
         input.cafeteria,
         input.floor,
         input.window,

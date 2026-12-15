@@ -56,7 +56,7 @@ test('F2 契约探针：驳回、所有权、重交、旧页冲突与公开候�
     await expect(stale.getByRole('alert')).toContainText('申请版本已变化')
     await stale.getByRole('button', { name: '刷新审核资料' }).click()
     await expect(stale.getByText(/第 2 版/)).toBeVisible()
-    await expect(stale.getByText('粤海 · 示例一食堂 · 1 层 · 5A 号窗口')).toBeVisible()
+    await expect(stale.getByText('示例一食堂 · 1 层 · 5A 号窗口')).toBeVisible()
     await stale.screenshot({ path: info.outputPath('F2-重交后刷新审核资料.png'), fullPage: true })
     stale.once('dialog', (dialog) => dialog.accept())
     await stale.getByRole('button', { name: '通过投稿' }).click()
