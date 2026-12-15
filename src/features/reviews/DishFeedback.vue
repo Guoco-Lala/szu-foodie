@@ -30,8 +30,11 @@ const {
   saveRating,
   toggleLike,
   saveComment,
-  deleteComment,
+  deleteComment: removeComment,
 } = useDishFeedback(toRef(props, 'dishId'), toRef(props, 'viewer'))
+function deleteComment(id: number) {
+  if (window.confirm('确定删除这条评论？')) void removeComment(id)
+}
 </script>
 
 <template>

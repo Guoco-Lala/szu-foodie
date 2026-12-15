@@ -39,7 +39,10 @@ export function getDishes(
   query.set('page', String(page))
   query.set('pageSize', '6')
   query.set('sort', sort)
-  return request(`/dishes?${query}`, pageSchema(dishSchema), { signal })
+  return request(`/dishes?${query}`, pageSchema(dishSchema), { signal, handleUnauthorized: false })
+}
+export function getCafeterias() {
+  return request('/dishes/cafeterias', z.array(z.string()))
 }
 export function getDish(id: number, signal?: AbortSignal) {
   return request(`/dishes/${id}`, detailSchema, { signal })

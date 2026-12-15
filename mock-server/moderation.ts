@@ -1,10 +1,12 @@
 import { Router } from 'express'
+import { z } from 'zod'
 import { dishStatuses, type ReviewDecision, type ReviewDish } from '../src/types/foodie'
 import { dishSummary, rowNumber, rowText, transaction, type Database, type Row } from './database'
 import {
   badRequest,
   bodyRecord,
   conflict,
+  forbidden,
   notFound,
   pagination,
   positiveId,
@@ -12,6 +14,7 @@ import {
   textField,
 } from './http'
 import { requireViewer } from './session'
+import { dishFieldsSchema, ensureUniqueDish, replaceDishMeals } from './submissions'
 
 const reviewSelect =
   'SELECT d.*, u.nickname AS owner_nickname FROM dishes d JOIN users u ON u.id = d.owner_id'
@@ -73,6 +76,70 @@ function review(
   })
 }
 
+const versionSchema = z.object({ version: z.number().int().positive() })
+const editSchema = dishFieldsSchema.extend({
+  ...versionSchema.shape,
+  imageId: z.number().int().positive().nullable(),
+})
+
+function reviewRow(db: Database, id: number) {
+  const row = db.prepare(`${reviewSelect} WHERE d.id = ?`).get(id)
+  if (!row) notFound('没有找到该菜品。')
+  return row
+}
+
+function checkVersion(row: Row, version: number) {
+  if (row.version !== version) conflict('菜品资料已有更新，请重新加载后操作。')
+}
+
+function editDish(
+  db: Database,
+  id: number,
+  adminId: number,
+  input: z.infer<typeof editSchema>,
+  timestamp: string,
+) {
+  return transaction(db, () => {
+    const row = reviewRow(db, id)
+    checkVersion(row, input.version)
+    if (input.imageId !== row.image_id) {
+      const owned = db
+        .prepare('SELECT id FROM images WHERE id = ? AND owner_id = ?')
+        .get(input.imageId, adminId)
+      if (!owned) forbidden('替换时请选择本人上传的图片。')
+    }
+    ensureUniqueDish(db, input, id)
+    db.prepare(
+      `UPDATE dishes SET name=?, campus=?, cafeteria=?, floor=?, window=?, price_fen=?,
+        tags=?, image_id=?, description=?, version=version+1, updated_at=? WHERE id=?`,
+    ).run(
+      input.name,
+      input.campus,
+      input.cafeteria,
+      input.floor,
+      input.window,
+      input.priceFen,
+      JSON.stringify(input.tags),
+      input.imageId,
+      input.description,
+      timestamp,
+      id,
+    )
+    replaceDishMeals(db, id, input.mealSlots)
+    return toReviewDish(db, reviewRow(db, id))
+  })
+}
+
+function removeDish(db: Database, id: number, version: number) {
+  transaction(db, () => {
+    checkVersion(reviewRow(db, id), version)
+    db.prepare('DELETE FROM meal_choices WHERE dish_id = ?').run(id)
+    db.prepare('DELETE FROM dishes WHERE id = ?').run(id)
+    // Keep old links from resolving to a later submission with the same SQLite row ID.
+    db.prepare('INSERT INTO deleted_dishes (id) VALUES (?)').run(id)
+  })
+}
+
 export function moderationRoutes(db: Database, now: () => Date) {
   const router = Router()
   router.get('/admin/dishes', (req, res) => {
@@ -96,6 +163,21 @@ export function moderationRoutes(db: Database, now: () => Date) {
       pageSize,
       total: rowNumber(result?.total ?? null),
     })
+  })
+  router.get('/admin/dishes/:id', (req, res) => {
+    requireViewer(db, req, 'ADMIN')
+    send(res, toReviewDish(db, reviewRow(db, positiveId(req.params.id, '菜品编号'))))
+  })
+  router.put('/admin/dishes/:id', (req, res) => {
+    const viewer = requireViewer(db, req, 'ADMIN')
+    const id = positiveId(req.params.id, '菜品编号')
+    send(res, editDish(db, id, viewer.id, editSchema.parse(bodyRecord(req)), now().toISOString()))
+  })
+  router.delete('/admin/dishes/:id', (req, res) => {
+    requireViewer(db, req, 'ADMIN')
+    const id = positiveId(req.params.id, '菜品编号')
+    removeDish(db, id, versionSchema.parse(bodyRecord(req)).version)
+    send(res, null)
   })
   router.post('/admin/dishes/:id/review', (req, res) => {
     const viewer = requireViewer(db, req, 'ADMIN')

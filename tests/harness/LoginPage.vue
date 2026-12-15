@@ -32,7 +32,7 @@ async function signIn(id: number) {
 </script>
 
 <template>
-  <main class="m01-page">
+  <div class="m01-page">
     <header class="m01-heading">
       <h1>演示身份</h1>
       <p>选择虚构账号，进入 M01 本地验证环境。</p>
@@ -51,5 +51,5 @@ async function signIn(id: number) {
         </button>
       </div>
     </section>
-  </main>
+  </div>
 </template>

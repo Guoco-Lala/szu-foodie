@@ -6,22 +6,34 @@ import EmptyState from '../components/EmptyState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import { getDishes } from '../api/catalog'
 import { filterQuery, readFilterQuery } from '../api/draw'
-import { errorMessage } from '../api/request'
+import { ApiError, errorMessage } from '../api/request'
 import { useCatalogStore } from '../stores/catalog'
+import { useSessionStore } from '../stores/session'
 import type { DishFilters, DishSummary, Meal, Page } from '../types/foodie'
 const route = useRoute()
 const router = useRouter()
 const catalog = useCatalogStore()
-const filters = ref<DishFilters>(
-  readFilterQuery(new URL(route.fullPath, window.location.origin).searchParams),
-)
+const session = useSessionStore()
+const initialFilters = readFilterQuery(new URL(route.fullPath, window.location.origin).searchParams)
+if (session.role !== 'STUDENT') delete initialFilters.favoritesOnly
+const filters = ref<DishFilters>(initialFilters)
 const meal = ref<Meal>(route.query.meal === 'DINNER' ? 'DINNER' : 'LUNCH')
-const page = ref(Math.max(1, Number(route.query.page) || 1))
-const sort = ref(typeof route.query.sort === 'string' ? route.query.sort : 'default')
+const requestedPage = Number(route.query.page)
+const page = ref(Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1)
+const sort = ref(
+  ['priceAsc', 'priceDesc', 'newest'].includes(String(route.query.sort))
+    ? String(route.query.sort)
+    : 'default',
+)
 const data = ref<Page<DishSummary>>()
 const isLoading = ref(true)
 const error = ref('')
 const refresh = ref(0)
+const rangeError = computed(() =>
+  (filters.value.minFen ?? 0) > (filters.value.maxFen ?? Infinity)
+    ? '最低预算不能高于最高预算。'
+    : '',
+)
 const drawQuery = computed(() => {
   const query = filterQuery(filters.value)
   query.set('meal', meal.value)
@@ -35,28 +47,45 @@ watch(
   { deep: true },
 )
 watch(
-  [filters, meal, sort, page, refresh, () => catalog.favorites],
+  [
+    filters,
+    meal,
+    sort,
+    page,
+    refresh,
+    () => filters.value.favoritesOnly && catalog.favoritesRevision,
+  ],
   async (_, __, cleanup) => {
     const controller = new AbortController()
+    const { signal } = controller
     cleanup(() => controller.abort())
-    isLoading.value = true
+    data.value = undefined
+    isLoading.value = !rangeError.value
     error.value = ''
-    void router.replace({
+    const location = {
       path: '/explore',
       query: { ...drawQuery.value, sort: sort.value, page: page.value },
-    })
+    }
+    void router.replace(location)
+    if (rangeError.value) return
     try {
-      data.value = await getDishes(
-        filters.value,
-        meal.value,
-        page.value,
-        controller.signal,
-        sort.value,
-      )
+      const result = await getDishes(filters.value, meal.value, page.value, signal, sort.value)
+      if (signal.aborted) return
+      if (result.page !== page.value) {
+        page.value = result.page
+        return
+      }
+      data.value = result
     } catch (cause) {
-      if (!controller.signal.aborted) error.value = errorMessage(cause)
+      if (signal.aborted) return
+      if (cause instanceof ApiError && cause.status === 401 && filters.value.favoritesOnly) {
+        session.clear()
+        await router.replace({ path: '/login', query: { next: router.resolve(location).fullPath } })
+        return
+      }
+      error.value = errorMessage(cause)
     } finally {
-      if (!controller.signal.aborted) isLoading.value = false
+      if (!signal.aborted) isLoading.value = false
     }
   },
   { deep: true, immediate: true },
@@ -99,19 +128,23 @@ watch(
             </select>
           </label>
         </fieldset>
-        <FilterPanel v-model="filters" />
+        <FilterPanel v-model="filters" :show-favorites="session.role === 'STUDENT'" />
       </aside>
       <div class="results-area">
         <div class="results-toolbar">
           <div>
-            <p class="result-count">{{ data?.total ?? 0 }} 道菜品</p>
+            <p v-if="data" class="result-count">{{ data.total }} 道菜品</p>
             <h2>校园菜品目录</h2>
           </div>
-          <RouterLink class="button primary small" :to="{ path: '/today', query: drawQuery }"
+          <RouterLink
+            v-if="!rangeError && session.role !== 'ADMIN'"
+            class="button primary small"
+            :to="{ path: '/today', query: drawQuery }"
             >带条件去抽签 <span>↗</span></RouterLink
           >
         </div>
-        <div v-if="isLoading" class="loading-state" role="status">
+        <p v-if="rangeError" role="alert" class="form-error">{{ rangeError }}</p>
+        <div v-else-if="isLoading" class="loading-state" role="status">
           <span class="spinner"></span>
           <p>正在整理菜单…</p>
         </div>

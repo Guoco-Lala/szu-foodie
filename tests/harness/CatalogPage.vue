@@ -44,7 +44,7 @@ watchEffect(async (onCleanup) => {
 </script>
 
 <template>
-  <main class="m01-page">
+  <div class="m01-page">
     <header class="m01-heading">
       <h1>{{ dishId ? (dishes[0]?.name ?? '菜品详情') : '探索菜品' }}</h1>
       <RouterLink
@@ -69,5 +69,5 @@ watchEffect(async (onCleanup) => {
         <button type="button" :disabled="!canNext || isLoading" @click="page += 1">下一页</button>
       </div>
     </div>
-  </main>
+  </div>
 </template>

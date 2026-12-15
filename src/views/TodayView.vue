@@ -25,6 +25,9 @@ function rememberScope(meal: Meal, filters: DishFilters) {
     :initial-filters="initialFilters"
     @scope-change="rememberScope"
     ><template #filters="{ modelValue, update }"
-      ><FilterPanel :model-value="modelValue" @update:model-value="update" /></template
+      ><FilterPanel
+        show-favorites
+        :model-value="modelValue"
+        @update:model-value="update" /></template
   ></TodayPage>
 </template>

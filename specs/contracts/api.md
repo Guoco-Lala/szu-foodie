@@ -5,7 +5,7 @@
 | 接口 | 权限 | 约定 | 负责人 |
 | --- | --- | --- | --- |
 | POST /auth/register、POST /auth/login、POST /auth/logout、GET /me | 注册登录公开，其他需会话 | 注册仅创建学生，登录及本人查询返回 id、nickname、role | M02 |
-| GET /dishes、GET /dishes/{id} | 公开 | 仅已通过，筛选见抽签契约，列表可加 page、pageSize、sort | M02 |
+| GET /dishes、GET /dishes/cafeterias、GET /dishes/{id} | 公开 | 仅已通过，食堂接口返回已公开菜品的不同食堂名。筛选见抽签契约，越界时返回最后一页，空结果返回第 1 页 | M02 |
 | POST /images | 学生 | 表单上传图片，返回本人可绑定的 imageId，待审图片只允许本人和审核员访问 | M02 |
 | POST /dishes、PUT /dishes/{id} | 学生 | 新增或原作者修订被驳回项，返回 id、status，保留原 id | M02 |
 | GET /me/submissions | 学生 | 本人所有状态，含 reason 和原始投稿字段 | M02 |
@@ -18,6 +18,7 @@
 | GET 或 POST /dishes/{id}/comments、DELETE /dishes/{id}/comments/{commentId} | 已公开菜品可读，写入需学生身份 | content 去空白后 1–500 字符，按时间和 id 倒序分页，仅作者可删除 | M01 |
 | GET /rankings | 公开 | 食堂可选，至少五人评分，返回 items 和 cafeterias，前十条目含人数、均分、各星数量 | M01 |
 | GET /admin/dishes、POST /admin/dishes/{id}/review | 管理员 | 按 status 查询。提交 decision 为 APPROVE 或 REJECT，驳回必填 reason（1–500 字符），附申请 version | M01 |
+| GET、PUT 或 DELETE /admin/dishes/{id} | 管理员 | 读取完整菜品、编辑或删除，更新和删除必须提交当前 version，冲突返回 409 | M01 |
 
 ## 异常和同步
 
@@ -40,3 +41,12 @@
 图片使用 multipart 字段 `image`，最多一张且不超过 10MB。服务端解码真实 JPG/PNG，校正方向、缩小至 1600px 范围并转 WebP。`GET /images/{id}` 在菜品通过后公开，待公开图片限上传者和管理员，API 响应使用 no-store。大小超限返回 413，无效格式返回 400。绑定投稿时再次核对图片归属。
 
 示例及真实 HTTP 回归见 `tests/unit/m02.test.ts`。两个角色的正式表单流程见 `tests/e2e-m02/flows.spec.ts`。
+
+
+### 菜品维护与会话恢复
+
+管理员编辑沿用投稿内容字段，保留投稿人、审核状态、理由和既有评分、收藏及餐食记录，成功后版本加一。可保留原图（含无图），替换时仅允许绑定管理员自己上传的图片。删除必须附上 JSON `{"version":2}`，事务内删除菜品、关联互动和餐食记录，保留图片文件及已删除菜品编号。删除后公开详情返回 404。
+
+投稿、管理员编辑、发现和抽签的食堂下拉共用 `src/types/foodie.ts` 中的校内选项。编辑时能保留原有非标准名称，筛选读取已公开菜品的食堂名称。接口继续接受已有食堂名称。
+
+匿名访问 `GET /me?optional=true` 返回 `data: null`，用于客户端启动恢复会话。`GET /me` 及其他受保护接口的 401 语义照旧。同一昵称一分钟时间窗口内连续失败五次后返回 429，响应附带 `Retry-After`。登录节流依据 [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#login-throttling)。

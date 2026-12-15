@@ -5,7 +5,7 @@ import { bodyRecord, conflict, forbidden, notFound, pagination, positiveId, send
 import { requireViewer } from './session'
 
 const text = z.string().trim().min(1).max(60)
-export const draftSchema = z.object({
+export const dishFieldsSchema = z.object({
   name: text,
   campus: text,
   cafeteria: text,
@@ -17,8 +17,10 @@ export const draftSchema = z.object({
     .array(z.enum(['LUNCH', 'DINNER']))
     .min(1)
     .max(2),
-  imageId: z.number().int().positive(),
   description: z.string().trim().min(1).max(1000),
+})
+export const draftSchema = dishFieldsSchema.extend({
+  imageId: z.number().int().positive(),
   version: z.number().int().positive().optional(),
 })
 
@@ -44,12 +46,21 @@ function validateRelations(
     .prepare('SELECT id FROM images WHERE id = ? AND owner_id = ?')
     .get(input.imageId, ownerId)
   if (!image) forbidden('请选择本人上传的图片。')
+  ensureUniqueDish(db, input, id)
+}
+
+export function ensureUniqueDish(db: Database, input: z.infer<typeof dishFieldsSchema>, id = 0) {
   const duplicate = db
     .prepare(
       'SELECT id FROM dishes WHERE campus = ? AND cafeteria = ? AND floor = ? AND window = ? AND name = ? AND id != ?',
     )
     .get(input.campus, input.cafeteria, input.floor, input.window, input.name, id)
   if (duplicate) conflict('相同位置已有同名菜品，请核对菜名和窗口。')
+}
+export function replaceDishMeals(db: Database, id: number, mealSlots: readonly string[]) {
+  db.prepare('DELETE FROM dish_meals WHERE dish_id = ?').run(id)
+  for (const meal of new Set(mealSlots))
+    db.prepare('INSERT INTO dish_meals VALUES (?, ?)').run(id, meal)
 }
 
 export function submissionRoutes(db: Database) {
@@ -87,7 +98,7 @@ export function submissionRoutes(db: Database) {
       validateRelations(db, input, viewer.id)
       const created = db
         .prepare(
-          "INSERT INTO dishes (name, campus, cafeteria, floor, window, price_fen, tags, image_id, description, owner_id, status, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)",
+          "INSERT INTO dishes (id, name, campus, cafeteria, floor, window, price_fen, tags, image_id, description, owner_id, status, updated_at) VALUES ((SELECT MAX(COALESCE((SELECT MAX(id) FROM dishes), 0), COALESCE((SELECT MAX(id) FROM deleted_dishes), 0)) + 1), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)",
         )
         .run(
           input.name,
@@ -103,8 +114,7 @@ export function submissionRoutes(db: Database) {
           new Date().toISOString(),
         )
       const id = Number(created.lastInsertRowid)
-      for (const meal of new Set(input.mealSlots))
-        db.prepare('INSERT INTO dish_meals VALUES (?, ?)').run(id, meal)
+      replaceDishMeals(db, id, input.mealSlots)
       return { id, status: 'PENDING', version: 1 }
     })
     send(res, result, 201)
@@ -135,9 +145,7 @@ export function submissionRoutes(db: Database) {
         new Date().toISOString(),
         id,
       )
-      db.prepare('DELETE FROM dish_meals WHERE dish_id = ?').run(id)
-      for (const meal of new Set(input.mealSlots))
-        db.prepare('INSERT INTO dish_meals VALUES (?, ?)').run(id, meal)
+      replaceDishMeals(db, id, input.mealSlots)
       return { id, status: 'PENDING', version: Number(current.version) + 1 }
     })
     send(res, result)

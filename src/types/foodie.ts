@@ -107,3 +107,15 @@ export interface ReviewDish extends DishSummary {
 
 export type ReviewDecision =
   { decision: 'APPROVE'; version: number } | { decision: 'REJECT'; version: number; reason: string }
+
+export const cafeterias = [
+  '凯风餐厅',
+  '南区餐厅',
+  '听山餐厅',
+  '听荔餐厅',
+  '新西南食堂(凯风餐厅)',
+  '荔天餐厅',
+  '荔山餐厅',
+  '外卖',
+  '其他',
+] as const

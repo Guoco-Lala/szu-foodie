@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { openDatabase } from '../../mock-server/database'
 import { createApp } from '../../mock-server/app'
 import { partnerRoutes } from '../../mock-server/partner'
-import { seedDemo } from '../../mock-server/demo'
+import { configureAdmin } from '../../mock-server/auth'
+import { refreshDemoCatalog, seedDemo } from '../../mock-server/demo'
 
 async function setup() {
   const directory = await mkdtemp(join(tmpdir(), 'foodie-m02-'))
@@ -198,6 +199,119 @@ it('注册只创建学生、密码哈希、重复账号与退出失效', async (
     expect((await api.call('/me', 'GET', undefined, cookie)).status).toBe(200)
     expect((await api.call('/auth/logout', 'POST', undefined, cookie)).status).toBe(200)
     expect((await api.call('/me', 'GET', undefined, cookie)).status).toBe(401)
+  } finally {
+    await api.close()
+  }
+})
+
+it('管理员编辑保留关联数据，删除保护版本并清理记录，旧编号不复用', async () => {
+  const api = await setup()
+  try {
+    const student = await api.login('学生甲')
+    const admin = await api.login('管理员')
+    const path = '/admin/dishes/108'
+    const timestamp = '2026-12-15T04:00:00.000Z'
+    api.db.exec(`
+      INSERT INTO meal_choices VALUES (1, '2026-12-15', 'DINNER', 108, '${timestamp}');
+      INSERT INTO favorites VALUES (1, 108);
+      INSERT INTO ratings VALUES (1, 108, 4, '${timestamp}');
+      INSERT INTO likes VALUES (1, 108);
+      INSERT INTO comments (user_id, dish_id, content, created_at)
+      VALUES (1, 108, '测试保留评价', '${timestamp}');
+      INSERT INTO images VALUES (2, 2, 'other.webp', 'image/webp');
+    `)
+    const dish = (await (await api.call(path, 'GET', undefined, admin)).json()).data
+    const edit = { ...dish, cafeteria: '荔天餐厅', priceFen: 2500, mealSlots: ['LUNCH'] }
+    expect((await api.call(path)).status).toBe(401)
+    expect((await api.call(path, 'PUT', edit, student)).status).toBe(403)
+    expect((await api.call(path, 'DELETE', { version: 1 }, student)).status).toBe(403)
+    expect((await api.call(path, 'PUT', { ...edit, imageId: 2 }, admin)).status).toBe(403)
+    const saved = await api.call(path, 'PUT', edit, admin)
+    expect(saved.status).toBe(200)
+    expect((await saved.json()).data).toMatchObject({
+      version: 2,
+      status: 'APPROVED',
+      ownerId: 1,
+      cafeteria: '荔天餐厅',
+      mealSlots: ['LUNCH'],
+    })
+    expect((await api.call(path, 'PUT', edit, admin)).status).toBe(409)
+    expect((await api.call(path, 'DELETE', { version: 1 }, admin)).status).toBe(409)
+    expect(api.db.prepare('SELECT content FROM comments WHERE dish_id = 108').get()?.content).toBe(
+      '测试保留评价',
+    )
+    expect(
+      api.db.prepare('SELECT dish_id FROM meal_choices WHERE dish_id = 108').get(),
+    ).toBeDefined()
+    expect((await api.call(path, 'DELETE', { version: 2 }, admin)).status).toBe(200)
+    expect((await api.call('/dishes/108')).status).toBe(404)
+    for (const table of ['dish_meals', 'favorites', 'meal_choices', 'ratings', 'likes', 'comments'])
+      expect(
+        api.db.prepare(`SELECT dish_id FROM ${table} WHERE dish_id = 108`).get(),
+      ).toBeUndefined()
+    const created = await api.call('/dishes', 'POST', { ...edit, name: '删除后的新投稿' }, student)
+    expect(created.status).toBe(201)
+    expect((await created.json()).data.id).toBe(109)
+    expect((await api.call('/images/1')).status).toBe(200)
+    expect(api.db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+  } finally {
+    await api.close()
+  }
+})
+
+it('匿名会话探测、连续失败节流及公开部署管理员密码换发', async () => {
+  const api = await setup()
+  try {
+    const previous = await api.login('管理员')
+    expect((await api.call('/me')).status).toBe(401)
+    expect(await (await api.call('/me?optional=true')).json()).toMatchObject({ data: null })
+    const bad = { nickname: '学生乙', password: 'test-invalid' }
+    for (let i = 0; i < 5; i++)
+      expect((await api.call('/auth/login', 'POST', bad)).status).toBe(401)
+    const limited = await api.call('/auth/login', 'POST', bad)
+    expect(limited.status).toBe(429)
+    expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThan(0)
+    await api.login('学生甲')
+    configureAdmin(api.db, undefined, true)
+    expect((await api.call('/me', 'GET', undefined, previous)).status).toBe(401)
+    expect(
+      (await api.call('/auth/login', 'POST', { nickname: '管理员', password: 'Foodie2026!' }))
+        .status,
+    ).toBe(401)
+    const password = 'fixture-distinct-password'
+    configureAdmin(api.db, password, true)
+    const login = await api.call('/auth/login', 'POST', { nickname: '管理员', password })
+    expect(login.status).toBe(200)
+    configureAdmin(api.db, password, true)
+    const cookie = login.headers.getSetCookie().at(-1)?.split(';')[0]
+    expect((await api.call('/me', 'GET', undefined, cookie)).status).toBe(200)
+  } finally {
+    await api.close()
+  }
+})
+
+it('演示目录升级补充三道榜单样例而保留真实菜品和既有评分', async () => {
+  const api = await setup()
+  try {
+    api.db.prepare('UPDATE ratings SET score=2 WHERE user_id=1 AND dish_id=101').run()
+    api.db.exec(`
+      INSERT INTO dishes (id,name,campus,cafeteria,floor,window,price_fen,description,owner_id,status,updated_at)
+      VALUES (110,'真实数据夹具','粤海','其他','1 层','1 号',1500,'保留已有数据',2,'APPROVED','2026-12-15T04:00:00Z');
+    `)
+    refreshDemoCatalog(api.db)
+    refreshDemoCatalog(api.db)
+    const publicRankings = await api.call('/rankings')
+    const items: { id: number; count: number }[] = (await publicRankings.json()).data.items
+    expect(items.map((item) => item.id).sort()).toEqual([101, 102, 108])
+    expect(items.map((item) => item.count)).toEqual([5, 5, 5])
+    expect(
+      api.db.prepare('SELECT score FROM ratings WHERE user_id=1 AND dish_id=101').get()?.score,
+    ).toBe(2)
+    expect(
+      api.db.prepare('SELECT COUNT(*) AS total FROM ratings WHERE dish_id=110').get()?.total,
+    ).toBe(0)
+    const lunch = await api.call('/dishes?meal=LUNCH')
+    expect((await lunch.json()).data.total).toBe(5)
   } finally {
     await api.close()
   }

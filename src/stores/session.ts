@@ -19,8 +19,10 @@ export const useSessionStore = defineStore('session', () => {
   }
   async function restore() {
     try {
-      viewer.value = await request('/me', viewerSchema, { handleUnauthorized: false })
-      if (viewer.value.role === 'STUDENT') await useCatalogStore().refreshFavorites()
+      viewer.value = await request('/me?optional=true', viewerSchema.nullable(), {
+        handleUnauthorized: false,
+      })
+      if (viewer.value?.role === 'STUDENT') await useCatalogStore().refreshFavorites()
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 401)) throw error
       clear()

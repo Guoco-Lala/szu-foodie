@@ -30,6 +30,11 @@ export const routes: RouteRecordRaw[] = [
     component: ModerationPage,
     meta: { requiresAuth: true, role: 'ADMIN' },
   },
+  {
+    path: '/admin/dishes/:id/edit',
+    component: PublishView,
+    meta: { requiresAuth: true, role: 'ADMIN' },
+  },
   { path: '/forbidden', component: ForbiddenView },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
