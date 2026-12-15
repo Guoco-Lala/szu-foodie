@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import type { Meal, MealChoice, TodayMeals } from '../src/types/foodie'
+import type { DailyChoice, Meal, MealChoice, TodayChoice, TodayMeals } from '../src/types/foodie'
 import {
   dishSummary,
   mealFromValue,
@@ -18,7 +18,60 @@ export function shanghaiDate(now: Date): string {
 }
 
 function toChoice(db: Database, row: Row, date: string, meal: Meal): MealChoice {
-  return { date, meal, dish: dishSummary(db, row), confirmedAt: rowText(row.confirmed_at) }
+  return { ...toDailyChoice(db, row, date), meal }
+}
+
+function toDailyChoice(db: Database, row: Row, date: string): DailyChoice {
+  return { date, dish: dishSummary(db, row), confirmedAt: rowText(row.confirmed_at) }
+}
+
+function readDailyChoice(db: Database, userId: number, now: Date): TodayChoice {
+  const date = shanghaiDate(now)
+  const latest = db
+    .prepare(
+      `
+    SELECT d.*, c.confirmed_at FROM dishes d
+    JOIN (
+      SELECT dish_id, confirmed_at, 1 AS is_daily FROM daily_choices
+      WHERE user_id = ? AND local_date = ?
+      UNION ALL
+      SELECT dish_id, confirmed_at, 0 AS is_daily FROM meal_choices
+      WHERE user_id = ? AND local_date = ?
+    ) c ON d.id = c.dish_id
+    ORDER BY c.is_daily DESC, c.confirmed_at DESC, d.id ASC LIMIT 1
+  `,
+    )
+    .get(userId, date, userId, date)
+  return { date, choice: latest ? toDailyChoice(db, latest, date) : null }
+}
+
+function saveDailyChoice(
+  db: Database,
+  userId: number,
+  date: string,
+  dishId: number,
+  now: () => Date,
+) {
+  return transaction(db, () => {
+    const timestamp = now()
+    if (date !== shanghaiDate(timestamp)) conflict('日期已变化，请重新加载今天的餐食。')
+    const dish = db.prepare("SELECT * FROM dishes WHERE id = ? AND status = 'APPROVED'").get(dishId)
+    if (!dish) conflict('这道菜已无法参与抽签，请刷新候选。')
+    const confirmed = db
+      .prepare(
+        `
+      INSERT INTO daily_choices (user_id, local_date, dish_id, confirmed_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT (user_id, local_date) DO UPDATE SET
+        confirmed_at = CASE WHEN dish_id = excluded.dish_id THEN confirmed_at ELSE excluded.confirmed_at END,
+        dish_id = excluded.dish_id
+      RETURNING confirmed_at
+    `,
+      )
+      .get(userId, date, dishId, timestamp.toISOString())
+    if (!confirmed) throw new Error('无法读取刚确认的餐食')
+    return toDailyChoice(db, { ...dish, ...confirmed }, date)
+  })
 }
 
 export function readToday(db: Database, userId: number, now: Date): TodayMeals {
@@ -77,8 +130,24 @@ export function saveMeal(
   })
 }
 
+function choiceBody(body: Record<string, unknown>) {
+  const { date, dishId } = body
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) badRequest('请输入有效日期。')
+  if (typeof dishId !== 'number') badRequest('菜品编号必须是正整数。')
+  return { date, dishId: positiveId(dishId, '菜品编号') }
+}
+
 export function mealRoutes(db: Database, now: () => Date) {
   const router = Router()
+  router.get('/me/choice/today', (req, res) => {
+    const viewer = requireViewer(db, req, 'STUDENT')
+    send(res, readDailyChoice(db, viewer.id, now()))
+  })
+  router.put('/me/choice/today', (req, res) => {
+    const viewer = requireViewer(db, req, 'STUDENT')
+    const { date, dishId } = choiceBody(bodyRecord(req))
+    send(res, saveDailyChoice(db, viewer.id, date, dishId, now))
+  })
   router.get('/me/meals/today', (req, res) => {
     const viewer = requireViewer(db, req, 'STUDENT')
     send(res, readToday(db, viewer.id, now()))
@@ -87,11 +156,8 @@ export function mealRoutes(db: Database, now: () => Date) {
     const viewer = requireViewer(db, req, 'STUDENT')
     const meal = mealFromValue(req.params.meal)
     if (!meal) badRequest('请选择午餐或晚餐。')
-    const { date, dishId } = bodyRecord(req)
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date))
-      badRequest('请输入有效日期。')
-    if (typeof dishId !== 'number') badRequest('菜品编号必须是正整数。')
-    send(res, saveMeal(db, viewer.id, meal, date, positiveId(dishId, '菜品编号'), now))
+    const { date, dishId } = choiceBody(bodyRecord(req))
+    send(res, saveMeal(db, viewer.id, meal, date, dishId, now))
   })
   return router
 }

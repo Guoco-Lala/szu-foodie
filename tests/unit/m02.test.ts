@@ -70,7 +70,13 @@ it('U-C1 完整候选、预算端点、任一标签、分页与收藏隔离', as
     expect((await (await api.call(favorite, 'GET', undefined, b)).json()).data.total).toBe(0)
     expect((await api.call('/dishes?minFen=2000&maxFen=1000')).status).toBe(400)
     expect((await api.call('/dishes?minFen=-1')).status).toBe(400)
-    expect((await api.call('/dishes/candidates', 'GET', undefined, a)).status).toBe(400)
+    const unified = await api.call('/dishes/candidates', 'GET', undefined, a)
+    expect((await unified.json()).data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 102 }),
+        expect.objectContaining({ id: 103 }),
+      ]),
+    )
     expect((await api.call('/dishes/105')).status).toBe(404)
     for (let i = 0; i < 2; i++)
       expect((await api.call('/me/favorites/108', 'PUT', undefined, b)).status).toBe(200)

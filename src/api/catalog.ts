@@ -21,7 +21,6 @@ export interface DishDraft {
   window: string
   priceFen: number
   tags: string[]
-  mealSlots: Meal[]
   imageId: number
   description: string
   version?: number

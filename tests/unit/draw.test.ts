@@ -84,3 +84,32 @@ describe('U-D3 餐食确认 API', () => {
     }
   })
 })
+
+it('统一选择兼容最近一条旧记录，新记录无需餐段且隔离学生', async () => {
+  const now = new Date('2026-12-15T07:00:00.000Z')
+  const api = await testApi(() => now)
+  try {
+    const a = await api.asUser(1)
+    const b = await api.asUser(2)
+    const day = shanghaiDate(now)
+    const insert = api.db.prepare('INSERT INTO meal_choices VALUES (1, ?, ?, ?, ?)')
+    insert.run(day, 'LUNCH', 103, '2026-12-15T04:30:00.000Z')
+    insert.run(day, 'DINNER', 102, '2026-12-15T06:00:00.000Z')
+    const endpoint = '/me/choice/today'
+    expect(await (await a(endpoint)).json()).toMatchObject({
+      data: { choice: { dish: { id: 102 } } },
+    })
+    expect(await (await b(endpoint)).json()).toMatchObject({ data: { choice: null } })
+    const put = (dishId: number) => a(endpoint, { method: 'PUT', json: { date: day, dishId } })
+    expect((await put(105)).status).toBe(409)
+    expect((await put(103)).status).toBe(200)
+    expect((await put(106)).status).toBe(200)
+    expect(await (await a(endpoint)).json()).toMatchObject({
+      data: { choice: { dish: { id: 106 } } },
+    })
+    expect(api.db.prepare('SELECT COUNT(*) AS count FROM daily_choices').get()?.count).toBe(1)
+    expect(api.db.prepare('SELECT COUNT(*) AS count FROM meal_choices').get()?.count).toBe(2)
+  } finally {
+    await api.close()
+  }
+})

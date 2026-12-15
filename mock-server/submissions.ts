@@ -1,7 +1,14 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { legacyDishLocation, standardCafeteria } from '../src/types/cafeterias'
-import { dishSummary, rowText, transaction, type Database, type Row } from './database'
+import {
+  dishDescription,
+  dishSummary,
+  rowText,
+  transaction,
+  type Database,
+  type Row,
+} from './database'
 import { bodyRecord, conflict, forbidden, notFound, pagination, positiveId, send } from './http'
 import { requireViewer } from './session'
 
@@ -17,7 +24,8 @@ export const dishFieldsSchema = z.object({
   mealSlots: z
     .array(z.enum(['LUNCH', 'DINNER']))
     .min(1)
-    .max(2),
+    .max(2)
+    .optional(),
   description: z.string().trim().min(1).max(1000),
 })
 export const draftSchema = dishFieldsSchema.extend({
@@ -28,7 +36,7 @@ export const draftSchema = dishFieldsSchema.extend({
 function submission(db: Database, row: Row) {
   return {
     ...dishSummary(db, row),
-    description: row.description,
+    description: dishDescription(row),
     ownerId: row.owner_id,
     status: row.status,
     version: row.version,
@@ -129,7 +137,7 @@ export function submissionRoutes(db: Database) {
           new Date().toISOString(),
         )
       const id = Number(created.lastInsertRowid)
-      replaceDishMeals(db, id, input.mealSlots)
+      replaceDishMeals(db, id, input.mealSlots ?? ['LUNCH', 'DINNER'])
       return { id, status: 'PENDING', version: 1 }
     })
     send(res, result, 201)
@@ -161,7 +169,7 @@ export function submissionRoutes(db: Database) {
         new Date().toISOString(),
         id,
       )
-      replaceDishMeals(db, id, input.mealSlots)
+      if (input.mealSlots) replaceDishMeals(db, id, input.mealSlots)
       return { id, status: 'PENDING', version: Number(current.version) + 1 }
     })
     send(res, result)

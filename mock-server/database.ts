@@ -68,6 +68,13 @@ export function openDatabase(path = ':memory:') {
       confirmed_at TEXT NOT NULL,
       PRIMARY KEY (user_id, local_date, meal)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS daily_choices (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      local_date TEXT NOT NULL,
+      dish_id INTEGER NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
+      confirmed_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, local_date)
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS ratings (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       dish_id INTEGER NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
@@ -130,6 +137,10 @@ function dishTags(value: SQLOutputValue): string[] {
 
 export function mealFromValue(value: unknown): Meal | undefined {
   if (value === 'LUNCH' || value === 'DINNER') return value
+}
+
+export function dishDescription(row: Row) {
+  return rowText(row.description).replace('午、晚餐为项目演示设置，原文未注明实际供应餐段。', '')
 }
 
 export function dishSummary(db: Database, row: Row): DishSummary {

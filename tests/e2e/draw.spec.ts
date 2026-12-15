@@ -5,26 +5,27 @@ test.beforeEach(async ({ request }) => {
   expect((await request.post('/api/v1/fixture/reset')).ok()).toBe(true)
 })
 
-test('F1 目录跨页、带筛选回跳、去除候选、抽签和回看午晚餐', async ({ page }, info) => {
-  await page.goto('/today')
+test('F1 目录跨页、带筛选回跳、去除候选、抽签和回看今日选择', async ({ page }, info) => {
+  await page.goto('/today?q=牛肉卷')
   await expect(page).toHaveURL(/login/)
   await login(page, '学生甲')
   await expect(page).toHaveURL(/\/today/)
   const candidates = page.getByRole('region', { name: '候选菜品' })
   const result = page.getByRole('region', { name: '抽签结果' })
-  await candidates.getByRole('checkbox', { name: /番茄鸡蛋面/ }).uncheck()
+  await expect(candidates.getByRole('checkbox')).toHaveCount(1)
   await candidates.getByRole('button', { name: '开始抽签' }).click()
   await expect(result.getByRole('heading', { name: '牛肉卷' })).toBeVisible()
   await result.getByRole('button', { name: '就吃这个' }).click()
-  await expect(result.getByText('已保存今天的午餐。')).toBeVisible()
+  await expect(result.getByText('已保存今天的选择。')).toBeVisible()
 
   await page.getByRole('link', { name: '探索', exact: true }).click()
   await expect(page.getByRole('link', { name: '番茄鸡蛋面' })).toBeVisible()
   await expect(page.getByRole('link', { name: '蒸蛋饭' })).toHaveCount(0)
   await page.getByRole('link', { name: /用示例一食堂/ }).click()
-  await expect(page.getByRole('radio', { name: '晚餐' })).toBeChecked()
-  await expect(candidates.getByRole('checkbox')).toHaveCount(3)
+  await expect(page.getByRole('radio')).toHaveCount(0)
+  await expect(candidates.getByRole('checkbox')).toHaveCount(4)
   await candidates.getByRole('checkbox', { name: /香菇滑鸡饭/ }).uncheck()
+  await candidates.getByRole('checkbox', { name: /牛肉卷/ }).uncheck()
   await candidates.getByRole('button', { name: '开始抽签' }).click()
   const picked = result.getByRole('heading', { level: 3 })
   const first = await picked.innerText()
@@ -33,12 +34,13 @@ test('F1 目录跨页、带筛选回跳、去除候选、抽签和回看午晚�
   expect([first, second].sort()).toEqual(['番茄鸡蛋面', '蒸蛋饭'].sort())
   await expect(result.getByText('本轮候选已抽完。')).toBeVisible()
   await result.getByRole('button', { name: '就吃这个' }).click()
-  await expect(result.getByText('已保存今天的晚餐。')).toBeVisible()
+  await result.getByRole('button', { name: '确认替换' }).click()
+  await expect(result.getByText('已保存今天的选择。')).toBeVisible()
   await page.screenshot({ path: info.outputPath('F1-桌面抽签及确认.png'), fullPage: true })
   await page.getByRole('link', { name: '我的记录' }).click()
   await page.reload()
   const records = page.getByRole('region', { name: '今日餐食' })
-  await expect(records.getByText('牛肉卷')).toBeVisible()
+  await expect(records.getByText('牛肉卷')).toHaveCount(0)
   await expect(records.getByText(second)).toBeVisible()
 
   await page.goto('/admin/reviews')
@@ -46,10 +48,10 @@ test('F1 目录跨页、带筛选回跳、去除候选、抽签和回看午晚�
   await page.getByRole('button', { name: '退出' }).click()
   await login(page, '学生乙')
   await page.getByRole('link', { name: '我的记录' }).click()
-  await expect(page.getByText('尚未选择')).toHaveCount(2)
+  await expect(page.getByText('尚未选择')).toHaveCount(1)
 })
 
-test('F1 手机端支持清空、重抽、保存失败恢复、同餐替换及过期候选', async ({ page }, info) => {
+test('F1 手机端支持清空、重抽、保存失败恢复、替换今日选择及过期候选', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/today?meal=DINNER&cafeteria=示例一食堂&minFen=1600&maxFen=1600')
   await login(page, '学生丙')
@@ -71,7 +73,7 @@ test('F1 手机端支持清空、重抽、保存失败恢复、同餐替换及�
 
   const confirm = result.getByRole('button', { name: '就吃这个' })
   let writes = 0
-  await page.route('**/api/v1/me/meals/today/DINNER', async (route) => {
+  await page.route('**/api/v1/me/choice/today', async (route) => {
     writes += 1
     if (writes === 1) {
       await route.fulfill(unavailable)
@@ -84,7 +86,7 @@ test('F1 手机端支持清空、重抽、保存失败恢复、同餐替换及�
   await expect(result.getByRole('heading', { name: '蒸蛋饭' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('F1-手机端保存失败.png'), fullPage: true })
   await confirm.dblclick()
-  await expect(result.getByText('已保存今天的晚餐。')).toBeVisible()
+  await expect(result.getByText('已保存今天的选择。')).toBeVisible()
   expect(writes).toBe(2)
   await expect(confirm).toBeDisabled()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
@@ -104,7 +106,7 @@ test('F1 手机端支持清空、重抽、保存失败恢复、同餐替换及�
   await result.getByRole('button', { name: '取消替换' }).click()
   await confirm.click()
   await page.route(
-    '**/api/v1/me/meals/today/DINNER',
+    '**/api/v1/me/choice/today',
     (route) =>
       route.fulfill({
         status: 409,
@@ -127,12 +129,12 @@ test('F1 手机端支持清空、重抽、保存失败恢复、同餐替换及�
   expect([first, second].sort()).toEqual(['蒸蛋饭', '黑椒饭'].sort())
 })
 
-test('F1 快速改餐次后忽略旧查询；收藏范围隔离与 401 回跳', async ({ page }) => {
+test('F1 快速改预算后忽略旧查询；收藏范围隔离与 401 回跳', async ({ page }) => {
   await page.goto('/today?meal=DINNER&cafeteria=示例一食堂&minFen=1000&maxFen=2000')
   await login(page, '学生甲')
   const candidates = page.getByRole('region', { name: '候选菜品' })
   await page.getByRole('checkbox', { name: '仅收藏' }).check()
-  await expect(candidates.getByRole('checkbox')).toHaveCount(2)
+  await expect(candidates.getByRole('checkbox')).toHaveCount(3)
   await expect(candidates.getByRole('checkbox', { name: /蒸蛋饭/ })).toHaveCount(0)
 
   let releaseOld = () => {}
@@ -144,7 +146,7 @@ test('F1 快速改餐次后忽略旧查询；收藏范围隔离与 401 回跳', 
     markOldStarted = resolve
   })
   await page.route(
-    /\/dishes\/candidates.*meal=DINNER/,
+    /\/dishes\/candidates/,
     async (route) => {
       markOldStarted()
       await oldHeld
@@ -154,7 +156,9 @@ test('F1 快速改餐次后忽略旧查询；收藏范围隔离与 401 回跳', 
   )
   await page.getByRole('checkbox', { name: '仅收藏' }).uncheck()
   await oldStarted
-  await page.getByRole('radio', { name: '午餐' }).check()
+  const maxPrice = page.getByRole('spinbutton', { name: '最高预算（元）' })
+  await maxPrice.fill('15')
+  await maxPrice.blur()
   await expect(candidates.getByRole('checkbox', { name: /牛肉卷/ })).toBeVisible()
   releaseOld()
   await expect(candidates.getByRole('checkbox', { name: /蒸蛋饭/ })).toHaveCount(0)

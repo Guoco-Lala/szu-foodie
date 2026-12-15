@@ -11,7 +11,8 @@
 | GET /me/submissions | 学生 | 本人所有状态，含 reason 和原始投稿字段 | M02 |
 | GET /me/favorites、PUT 或 DELETE /me/favorites/{id} | 学生 | 收藏列表和幂等增删，id 为菜品编号 | M02 |
 | GET /dishes/candidates | 学生 | 同一条件下全量匹配的去重摘要，固定路径优先于动态 id | M02 |
-| GET /me/meals/today、PUT /me/meals/today/{meal} | 学生 | 当日两餐和单餐确认，见[抽签详情](meal-draw.md) | M01 |
+| GET、PUT /me/choice/today | 学生 | 读取或更新今天的统一选餐记录，见[抽签详情](meal-draw.md) | M01 |
+| GET /me/meals/today、PUT /me/meals/today/{meal} | 学生 | 兼容旧餐段接口 | M01 |
 | GET /dishes/{id}/feedback | 公开 | 返回评分统计和当前会话的 myScore、liked、likeCount | M01 |
 | PUT /dishes/{id}/rating、GET /me/ratings | 学生 | 提交整数 score，返回 myScore、average、count、distribution；本人评价按时间分页 | M01 |
 | PUT 或 DELETE /dishes/{id}/like | 学生 | 幂等设置，返回 liked、likeCount | M01 |
@@ -32,11 +33,11 @@
 
 2026-12-13 已在正式应用中接入。注册与登录请求均为 `{ "nickname": "学生甲", "password": "Foodie2026!" }`。昵称去空白后 2–30 字，密码 8–128 字，注册固定创建 STUDENT。Cookie 为 HttpOnly、SameSite=Lax，可按部署环境开启 Secure。
 
-公开列表支持 `sort=default|priceAsc|priceDesc|newest`。默认按 ID 升序，最新收录按 ID 降序，价格同分按 ID 升序。筛选后排序，最后分页。`minFen`、`maxFen` 包含端点，同组 tags 任一匹配，各类条件同时满足。候选端点要求 meal，返回完整结果，不使用列表分页。
+公开列表支持 `sort=default|priceAsc|priceDesc|newest`。默认按 ID 升序，最新收录按 ID 降序，价格同分按 ID 升序。筛选后排序，最后分页。`minFen`、`maxFen` 包含端点，同组 tags 任一匹配，各类条件同时满足。候选端点返回完整结果，不使用列表分页。现行页面使用统一候选池，旧客户端仍可按 meal 过滤。
 
 `GET /me/submissions/{id}` 读取本人的完整投稿，用于被驳回后的编辑恢复。本人列表和单项均含 `reason,version` 及原始字段。
 
-投稿 JSON 包含 `name,campus,cafeteria,floor,window,priceFen,tags,mealSlots,imageId,description`，修改增加原 `version`。`campus` 为旧接口兼容字段，投稿和编辑界面不再使用。新增默认粤海，编辑沿用原值。位置及名称为去空白后 1–60 字，价格为 0–1000000 整数分，标签最多 10 个且每个 1–20 字，介绍 1–1000 字。餐次至少一项。重复位置与名称返回 409。新增和修订响应包含 `id,status,version`。
+投稿 JSON 包含 `name,campus,cafeteria,floor,window,priceFen,tags,mealSlots,imageId,description`，修改增加原 `version`。`campus` 为旧接口兼容字段，投稿和编辑界面不再使用。新增默认粤海，编辑沿用原值。位置及名称为去空白后 1–60 字，价格为 0–1000000 整数分，标签最多 10 个且每个 1–20 字，介绍 1–1000 字。`mealSlots` 为旧客户端兼容字段。新投稿省略时加入通用候选，旧记录编辑时保留已有字段。重复位置与名称返回 409。新增和修订响应包含 `id,status,version`。
 
 图片使用 multipart 字段 `image`，最多一张且不超过 10MB。服务端解码真实 JPG/PNG，校正方向、缩小至 1600px 范围并转 WebP。`GET /images/{id}` 在菜品通过后公开，待公开图片限上传者和管理员，API 响应使用 no-store。大小超限返回 413，无效格式返回 400。绑定投稿时再次核对图片归属。
 

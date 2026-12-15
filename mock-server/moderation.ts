@@ -1,7 +1,15 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { dishStatuses, type ReviewDecision, type ReviewDish } from '../src/types/foodie'
-import { dishSummary, rowNumber, rowText, transaction, type Database, type Row } from './database'
+import {
+  dishDescription,
+  dishSummary,
+  rowNumber,
+  rowText,
+  transaction,
+  type Database,
+  type Row,
+} from './database'
 import {
   badRequest,
   bodyRecord,
@@ -29,7 +37,7 @@ function toReviewDish(db: Database, row: Row): ReviewDish {
   if (!status) throw new Error('数据库审核状态无效')
   return {
     ...dishSummary(db, row),
-    description: rowText(row.description),
+    description: dishDescription(row),
     ownerId: rowNumber(row.owner_id),
     ownerNickname: rowText(row.owner_nickname),
     status,
@@ -131,7 +139,7 @@ function editDish(
       timestamp,
       id,
     )
-    replaceDishMeals(db, id, input.mealSlots)
+    if (input.mealSlots) replaceDishMeals(db, id, input.mealSlots)
     return toReviewDish(db, reviewRow(db, id))
   })
 }

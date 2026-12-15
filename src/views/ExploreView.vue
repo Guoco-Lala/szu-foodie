@@ -9,7 +9,7 @@ import { filterQuery, readFilterQuery } from '../api/draw'
 import { ApiError, errorMessage } from '../api/request'
 import { useCatalogStore } from '../stores/catalog'
 import { useSessionStore } from '../stores/session'
-import type { DishFilters, DishSummary, Meal, Page } from '../types/foodie'
+import type { DishFilters, DishSummary, Page } from '../types/foodie'
 const route = useRoute()
 const router = useRouter()
 const catalog = useCatalogStore()
@@ -17,7 +17,6 @@ const session = useSessionStore()
 const initialFilters = readFilterQuery(new URL(route.fullPath, window.location.origin).searchParams)
 if (session.role !== 'STUDENT') delete initialFilters.favoritesOnly
 const filters = ref<DishFilters>(initialFilters)
-const meal = ref<Meal>(route.query.meal === 'DINNER' ? 'DINNER' : 'LUNCH')
 const requestedPage = Number(route.query.page)
 const page = ref(Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1)
 const sort = ref(
@@ -36,25 +35,17 @@ const rangeError = computed(() =>
 )
 const drawQuery = computed(() => {
   const query = filterQuery(filters.value)
-  query.set('meal', meal.value)
   return Object.fromEntries(query)
 })
 watch(
-  [filters, meal, sort],
+  [filters, sort],
   () => {
     page.value = 1
   },
   { deep: true },
 )
 watch(
-  [
-    filters,
-    meal,
-    sort,
-    page,
-    refresh,
-    () => filters.value.favoritesOnly && catalog.favoritesRevision,
-  ],
+  [filters, sort, page, refresh, () => filters.value.favoritesOnly && catalog.favoritesRevision],
   async (_, __, cleanup) => {
     const controller = new AbortController()
     const { signal } = controller
@@ -69,7 +60,7 @@ watch(
     void router.replace(location)
     if (rangeError.value) return
     try {
-      const result = await getDishes(filters.value, meal.value, page.value, signal, sort.value)
+      const result = await getDishes(filters.value, undefined, page.value, signal, sort.value)
       if (signal.aborted) return
       if (result.page !== page.value) {
         page.value = result.page
@@ -105,29 +96,15 @@ watch(
           <h2>按你的口味找</h2>
           <button class="clear-button" type="button" @click="filters = {}">清除</button>
         </div>
-        <fieldset class="meal-filter">
-          <legend>餐次</legend>
-          <div class="segmented">
-            <button type="button" :class="{ selected: meal === 'LUNCH' }" @click="meal = 'LUNCH'">
-              午餐</button
-            ><button
-              type="button"
-              :class="{ selected: meal === 'DINNER' }"
-              @click="meal = 'DINNER'"
-            >
-              晚餐
-            </button>
-          </div>
-          <label class="catalog-sort"
-            >排序
-            <select v-model="sort" aria-label="排序">
-              <option value="default">默认顺序</option>
-              <option value="priceAsc">价格从低到高</option>
-              <option value="priceDesc">价格从高到低</option>
-              <option value="newest">最新收录</option>
-            </select>
-          </label>
-        </fieldset>
+        <label class="catalog-sort"
+          >排序
+          <select v-model="sort" aria-label="排序">
+            <option value="default">默认顺序</option>
+            <option value="priceAsc">价格从低到高</option>
+            <option value="priceDesc">价格从高到低</option>
+            <option value="newest">最新收录</option>
+          </select>
+        </label>
         <FilterPanel v-model="filters" :show-favorites="session.role === 'STUDENT'" />
       </aside>
       <div class="results-area">

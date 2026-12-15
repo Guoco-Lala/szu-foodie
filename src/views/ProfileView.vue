@@ -6,7 +6,7 @@ import { useTodayMeals } from '../features/draw/todayMeals'
 import { getMyRatings } from '../api/feedback'
 import { getSubmissions, type Submission } from '../api/catalog'
 import { errorMessage } from '../api/request'
-import { mealLabels, meals, type MyRating } from '../types/foodie'
+import type { MyRating } from '../types/foodie'
 import DishCard from '../components/DishCard.vue'
 const session = useSessionStore()
 const catalog = useCatalogStore()
@@ -86,20 +86,18 @@ onMounted(load)
             <span>{{ records.today?.date }}</span>
           </div>
           <div class="profile-columns meal-records">
-            <article v-for="meal in meals" :key="meal" class="record-card">
-              <p>{{ mealLabels[meal] }}</p>
-              <template v-if="records.today?.[meal]"
-                ><h3>{{ records.today?.[meal]?.dish.name }}</h3>
-                <p>{{ records.today?.[meal]?.dish.cafeteria }}</p>
-                <RouterLink class="text-link" :to="`/dishes/${records.today?.[meal]?.dish.id}`"
-                  >查看菜品 →</RouterLink
-                ></template
-              ><template v-else
-                ><h3>尚未选择</h3>
-                <RouterLink class="text-link" :to="{ path: '/today', query: { meal } }"
-                  >去选{{ mealLabels[meal] }} →</RouterLink
-                ></template
-              >
+            <article class="record-card">
+              <template v-if="records.today?.choice">
+                <h3>{{ records.today.choice.dish.name }}</h3>
+                <p>{{ records.today.choice.dish.cafeteria }}</p>
+                <RouterLink class="text-link" :to="`/dishes/${records.today.choice.dish.id}`">
+                  查看菜品 →
+                </RouterLink>
+              </template>
+              <template v-else>
+                <h3>尚未选择</h3>
+                <RouterLink class="text-link" to="/today">去抽签 →</RouterLink>
+              </template>
             </article>
           </div>
         </section>

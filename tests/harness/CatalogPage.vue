@@ -47,10 +47,8 @@ watchEffect(async (onCleanup) => {
   <div class="m01-page">
     <header class="m01-heading">
       <h1>{{ dishId ? (dishes[0]?.name ?? '菜品详情') : '探索菜品' }}</h1>
-      <RouterLink
-        v-if="!dishId"
-        to="/today?meal=DINNER&cafeteria=示例一食堂&minFen=1000&maxFen=2000"
-        >用示例一食堂和 ¥10–20 抽晚餐</RouterLink
+      <RouterLink v-if="!dishId" to="/today?cafeteria=示例一食堂&minFen=1000&maxFen=2000"
+        >用示例一食堂和 ¥10–20 抽签</RouterLink
       >
     </header>
     <p v-if="isLoading" role="status">正在加载…</p>

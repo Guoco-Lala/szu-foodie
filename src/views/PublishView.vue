@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { getSubmission, submitDish, uploadImage, type DishDraft } from '../api/catalog'
 import { editManagedDish, getManagedDish } from '../api/moderation'
 import { ApiError, errorMessage } from '../api/request'
+import DishPhoto from '../components/DishPhoto.vue'
 import CafeteriaSelect from '../components/CafeteriaSelect.vue'
 import { legacyDishLocation } from '../types/cafeterias'
 import type { DishStatus } from '../types/foodie'
@@ -22,7 +23,6 @@ const draft = ref<DishDraft>({
   window: '',
   priceFen: 0,
   tags: [],
-  mealSlots: ['LUNCH', 'DINNER'],
   imageId: 0,
   description: '',
 })
@@ -107,7 +107,6 @@ async function load() {
   }
 }
 function validateDraft() {
-  if (!draft.value.mealSlots.length) return '请至少选择一个供应餐次。'
   if (!isAdminEdit && !file.value && !draft.value.imageId) return '请上传一张菜品照片。'
   return ''
 }
@@ -128,13 +127,12 @@ async function submit() {
       .split(/[,，、]/)
       .map((tag) => tag.trim())
       .filter(Boolean)
-    const { name, cafeteria, floor, window, mealSlots, imageId, description, version } = draft.value
+    const { name, cafeteria, floor, window, imageId, description, version } = draft.value
     const fields = {
       name,
       cafeteria,
       floor,
       window,
-      mealSlots,
       imageId,
       description,
       version,
@@ -160,7 +158,7 @@ watch(
   () => {
     if (isLoading.value || submitted.value || loadError.value) return
     const snapshot = {
-      draft: { ...draft.value, mealSlots: [...draft.value.mealSlots], tags: [...draft.value.tags] },
+      draft: { ...draft.value, tags: [...draft.value.tags] },
       priceYuan: priceYuan.value,
       tagsText: tagsText.value,
       file: file.value,
@@ -187,7 +185,7 @@ onBeforeUnmount(() => {
       <div v-if="submitted" class="success-panel">
         <span>✓</span>
         <h2>{{ isAdminEdit ? '菜品已更新。' : '投稿已送达。' }}</h2>
-        <p v-if="!isAdminEdit">审核通过后，它会出现在公开目录和适合餐次的抽签候选里。</p>
+        <p v-if="!isAdminEdit">审核通过后，它会出现在公开目录和抽签候选里。</p>
         <RouterLink class="button primary" :to="backLink">{{
           isAdminEdit ? '返回菜品审核' : '查看我的投稿'
         }}</RouterLink>
@@ -203,7 +201,7 @@ onBeforeUnmount(() => {
         <fieldset :disabled="isSaving">
           <div class="form-heading">
             <h2>填写菜品信息</h2>
-            <span>请核对位置、餐次与照片</span>
+            <span>请核对位置与照片</span>
           </div>
           <div class="form-grid">
             <label
@@ -244,11 +242,6 @@ onBeforeUnmount(() => {
             ><label class="wide"
               >标签<input v-model="tagsText" type="text" maxlength="200" placeholder="清淡、微辣"
             /></label>
-            <div class="wide meal-options">
-              <span>供应餐次 *</span
-              ><label><input v-model="draft.mealSlots" type="checkbox" value="LUNCH" />午餐</label
-              ><label><input v-model="draft.mealSlots" type="checkbox" value="DINNER" />晚餐</label>
-            </div>
             <label class="wide"
               >菜品介绍 *<textarea
                 v-model="draft.description"
@@ -260,7 +253,7 @@ onBeforeUnmount(() => {
             ><label class="wide upload-label"
               >菜品照片{{ isAdminEdit ? '' : ' *' }}
               <div class="upload-box">
-                <img v-if="imageUrl" :src="imageUrl" alt="待上传菜品预览" /><span v-else
+                <DishPhoto v-if="imageUrl" :src="imageUrl" alt="待上传菜品预览" eager /><span v-else
                   >＋<small>点击上传图片<br />JPG / PNG，10MB 以内</small></span
                 ><input
                   type="file"

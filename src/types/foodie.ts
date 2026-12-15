@@ -1,6 +1,5 @@
 export const meals = ['LUNCH', 'DINNER'] as const
 export type Meal = (typeof meals)[number]
-export const mealLabels: Record<Meal, string> = { LUNCH: '午餐', DINNER: '晚餐' }
 
 export const dishStatuses = ['PENDING', 'APPROVED', 'REJECTED'] as const
 export type DishStatus = (typeof dishStatuses)[number]
@@ -49,11 +48,19 @@ export interface Page<T> {
   total: number
 }
 
-export interface MealChoice {
+export interface DailyChoice {
   date: string
-  meal: Meal
   dish: DishSummary
   confirmedAt: string
+}
+
+export interface MealChoice extends DailyChoice {
+  meal: Meal
+}
+
+export interface TodayChoice {
+  date: string
+  choice: DailyChoice | null
 }
 
 export type TodayMeals = { date: string } & Record<Meal, MealChoice | null>

@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { standardCafeteria } from '../src/types/cafeterias'
-import { dishSummary, rowNumber, type Database } from './database'
+import { dishDescription, dishSummary, rowNumber, type Database } from './database'
 import { badRequest, notFound, pagination, positiveId, send } from './http'
 import { readViewer, requireViewer } from './session'
 import type { DishFilters, DishSummary, Meal } from '../src/types/foodie'
@@ -72,7 +72,6 @@ export function catalogRoutes(db: Database) {
       isCandidates || input.favoritesOnly === 'true'
         ? requireViewer(db, req, 'STUDENT')
         : readViewer(db, req)
-    if (isCandidates && !input.meal) badRequest('请选择午餐或晚餐。')
     const filters = {
       ...input,
       tags: input.tags
@@ -107,7 +106,7 @@ export function catalogRoutes(db: Database) {
     const id = positiveId(req.params.id, '菜品编号')
     const row = db.prepare("SELECT * FROM dishes WHERE id = ? AND status = 'APPROVED'").get(id)
     if (!row) notFound('找不到这道公开菜品。')
-    send(res, { ...dishSummary(db, row), description: row.description })
+    send(res, { ...dishSummary(db, row), description: dishDescription(row) })
   })
   router.get('/me/favorites', (req, res) => {
     const viewer = requireViewer(db, req, 'STUDENT')

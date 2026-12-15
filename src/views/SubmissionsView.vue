@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { getSubmissions, type Submission } from '../api/catalog'
 import { errorMessage } from '../api/request'
+import DishPhoto from '../components/DishPhoto.vue'
 import EmptyState from '../components/EmptyState.vue'
 const items = ref<Submission[]>([])
 const page = ref(1)
@@ -55,7 +56,7 @@ watch(
       <p v-else-if="!items.length">还没有投稿，分享一道你喜欢的校园菜品吧。</p>
       <div v-else class="submission-list">
         <article v-for="item in items" :key="item.id" class="submission-item">
-          <img :src="item.imageUrl ?? '/images/food.jpg'" :alt="item.name" />
+          <DishPhoto :src="item.imageUrl" :alt="item.name" />
           <div class="submission-info">
             <div class="submission-title">
               <h3>{{ item.name }}</h3>

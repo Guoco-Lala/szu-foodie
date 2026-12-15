@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import DishPhoto from '../../components/DishPhoto.vue'
 import { deleteManagedDish, getReviewDishes, reviewDish } from '../../api/moderation'
 import { ApiError, errorMessage } from '../../api/request'
 import {
   dishStatuses,
-  mealLabels,
   type DishStatus,
   type Page,
   type ReviewDecision,
@@ -207,9 +207,13 @@ function reload() {
           <h2>{{ selected.name }}</h2>
           <span class="m01-tag">{{ statusLabels[selected.status] }}</span>
         </div>
-        <div v-if="selected.imageUrl" class="m01-review-photo">
-          <img :src="selected.imageUrl" :alt="selected.name" />
-        </div>
+        <DishPhoto
+          v-if="selected.imageUrl"
+          class="m01-review-photo"
+          :src="selected.imageUrl"
+          :alt="selected.name"
+          eager
+        />
         <p>{{ selected.description || '投稿未附菜品说明。' }}</p>
         <dl class="m01-review-info">
           <div>
@@ -222,10 +226,6 @@ function reload() {
           <div>
             <dt>价格</dt>
             <dd>{{ money(selected.priceFen) }}</dd>
-          </div>
-          <div>
-            <dt>供应餐次</dt>
-            <dd>{{ selected.mealSlots.map((meal) => mealLabels[meal]).join('、') }}</dd>
           </div>
           <div>
             <dt>口味</dt>

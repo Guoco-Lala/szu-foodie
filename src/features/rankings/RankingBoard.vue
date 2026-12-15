@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { RankingItem } from '../../types/foodie'
 import { money } from '../presentation'
+import DishPhoto from '../../components/DishPhoto.vue'
 import StarChart from './StarChart.vue'
 
 const props = defineProps<{ title: string; items: RankingItem[]; demo?: boolean }>()
@@ -19,6 +20,7 @@ const selected = computed(
       <ol class="m01-rank-list">
         <li v-for="(item, index) in items" :key="item.id">
           <span class="m01-rank-number">{{ index + 1 }}</span>
+          <DishPhoto :src="item.imageUrl" />
           <div>
             <RouterLink :to="`/dishes/${item.id}`">{{ item.name }}</RouterLink>
             <small>{{ item.cafeteria }} · {{ money(item.priceFen) }}</small>

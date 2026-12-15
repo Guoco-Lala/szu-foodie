@@ -5,7 +5,6 @@ import { getMyRatings } from '../../src/api/feedback'
 import type { MyRating, Page } from '../../src/types/foodie'
 import { errorMessage } from '../../src/api/request'
 import { useTodayMeals } from '../../src/features/draw/todayMeals'
-import { meals, mealLabels } from '../../src/types/foodie'
 
 const records = useTodayMeals()
 const error = ref('')
@@ -31,12 +30,7 @@ onMounted(async () => {
         <h2 id="profile-meals">今日餐食</h2>
         <p v-if="isLoading" role="status">正在读取…</p>
         <p v-else-if="error" class="m01-error" role="alert">{{ error }}</p>
-        <dl v-else class="m01-records">
-          <div v-for="meal in meals" :key="meal">
-            <dt>{{ mealLabels[meal] }}</dt>
-            <dd>{{ records.today?.[meal]?.dish.name ?? '尚未选择' }}</dd>
-          </div>
-        </dl>
+        <p v-else>{{ records.today?.choice?.dish.name ?? '尚未选择' }}</p>
       </section>
       <section v-if="ratings" class="m01-card">
         <h2>我的评分</h2>
