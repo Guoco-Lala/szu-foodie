@@ -1,22 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import {
-  meals,
-  mealLabels,
-  type DishFilters,
-  type DishSummary,
-  type Meal,
-} from '../../types/foodie'
+import DishPhoto from '../../components/DishPhoto.vue'
+import type { DishFilters, DishSummary } from '../../types/foodie'
 import { money } from '../presentation'
 import DrawFilters from './DrawFilters.vue'
 import { useMealDraw } from './useMealDraw'
 import { useTodayMeals } from './todayMeals'
 import '../m01.css'
 
-const props = defineProps<{ viewerId: number; initialFilters?: DishFilters; initialMeal?: Meal }>()
-const emit = defineEmits<{ scopeChange: [meal: Meal, filters: DishFilters] }>()
-const meal = ref<Meal>(props.initialMeal ?? 'LUNCH')
+const props = defineProps<{ viewerId: number; initialFilters?: DishFilters }>()
+const emit = defineEmits<{ scopeChange: [filters: DishFilters] }>()
 const filters = ref<DishFilters>({ ...props.initialFilters })
 const records = useTodayMeals()
 const drawButton = ref<HTMLButtonElement>()
@@ -44,24 +38,20 @@ const {
   clearResult,
   saveChoice,
   reloadAfterConflict,
-} = useMealDraw(meal, filters, toRef(props, 'viewerId'))
+} = useMealDraw(filters, toRef(props, 'viewerId'))
 
 const alreadySaved = computed(
   () => result.value?.id === savedDishId.value && savedDishId.value !== undefined,
 )
 
-watch(
-  [meal, filters],
-  ([currentMeal, currentFilters]) => emit('scopeChange', currentMeal, currentFilters),
-  { deep: true },
-)
+watch(filters, (value) => emit('scopeChange', value), { deep: true, immediate: true })
 
 function onToggle(id: number, event: Event) {
   if (event.target instanceof HTMLInputElement) toggleCandidate(id, event.target.checked)
 }
 
 function context(dish: DishSummary) {
-  return [dish.campus, dish.cafeteria, dish.floor, dish.window].join(' · ')
+  return [dish.cafeteria, dish.floor, dish.window].join(' · ')
 }
 
 async function startDraw() {
@@ -78,7 +68,7 @@ async function restartDraw() {
 
 const matchedFilters = computed(() => {
   const { q, minFen, maxFen, tags, favoritesOnly } = filters.value
-  const matched = [filters.value.campus, filters.value.cafeteria, filters.value.floor]
+  const matched = [filters.value.cafeteria, filters.value.floor]
   if (q) matched.push(`关键词 ${q}`)
   if (minFen !== undefined) matched.push(`最低 ${money(minFen)}`)
   if (maxFen !== undefined) matched.push(`最高 ${money(maxFen)}`)
@@ -94,14 +84,6 @@ const matchedFilters = computed(() => {
       <h1>今天吃什么</h1>
       <p>选好范围，抽一道今天想吃的菜。</p>
     </header>
-
-    <fieldset class="m01-meals" :disabled="isSaving">
-      <legend class="m01-sr">选择餐次</legend>
-      <label v-for="slot in meals" :key="slot">
-        <input v-model="meal" type="radio" name="meal" :value="slot" />
-        <span>{{ mealLabels[slot] }}</span>
-      </label>
-    </fieldset>
 
     <div class="m01-draw-grid">
       <aside class="m01-card m01-filter">
@@ -184,9 +166,14 @@ const matchedFilters = computed(() => {
         >
           <div class="m01-section-title">
             <h2 id="result-label">抽签结果</h2>
-            <span class="m01-tag">{{ mealLabels[meal] }}</span>
           </div>
-          <img v-if="result.imageUrl" :src="result.imageUrl" :alt="result.name" />
+          <DishPhoto
+            v-if="result.imageUrl"
+            class="m01-result-photo"
+            :src="result.imageUrl"
+            :alt="result.name"
+            eager
+          />
           <div class="m01-result-name" aria-live="polite">
             <h3>{{ result.name }}</h3>
             <b>{{ money(result.priceFen) }}</b>
@@ -197,15 +184,9 @@ const matchedFilters = computed(() => {
           </ul>
           <p v-if="!round.remaining.length">本轮候选已抽完。</p>
           <p v-if="saveError" class="m01-error" role="alert">{{ saveError }}</p>
-          <p v-if="alreadySaved" class="m01-success" role="status">
-            已保存今天的{{ mealLabels[meal] }}。
-          </p>
+          <p v-if="alreadySaved" class="m01-success" role="status">已保存今天的选择。</p>
           <div v-if="needsReplacement" class="m01-notice" role="status">
-            <p>
-              今天的{{ mealLabels[meal] }}已选「{{
-                records.today?.[meal]?.dish.name
-              }}」。要换成这道菜吗？
-            </p>
+            <p>今天已选「{{ records.today?.choice?.dish.name }}」。要换成这道菜吗？</p>
             <div class="m01-actions">
               <button class="m01-primary" type="button" @click="saveChoice(true)">确认替换</button>
               <button type="button" @click="needsReplacement = false">取消替换</button>
@@ -256,12 +237,7 @@ const matchedFilters = computed(() => {
               重试读取今日记录
             </button>
           </div>
-          <dl v-else class="m01-records">
-            <div v-for="slot in meals" :key="slot">
-              <dt>{{ mealLabels[slot] }}</dt>
-              <dd>{{ records.today?.[slot]?.dish.name ?? '尚未选择' }}</dd>
-            </div>
-          </dl>
+          <p v-else>{{ records.today?.choice?.dish.name ?? '尚未选择' }}</p>
         </section>
       </div>
     </div>

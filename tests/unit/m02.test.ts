@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../../mock-server/database'
 import { createApp } from '../../mock-server/app'
 import { partnerRoutes } from '../../mock-server/partner'
+import { migrateDishCafeterias } from '../../mock-server/cafeterias'
 import { configureAdmin } from '../../mock-server/auth'
 import { refreshDemoCatalog, seedDemo } from '../../mock-server/demo'
 
@@ -69,7 +70,13 @@ it('U-C1 完整候选、预算端点、任一标签、分页与收藏隔离', as
     expect((await (await api.call(favorite, 'GET', undefined, b)).json()).data.total).toBe(0)
     expect((await api.call('/dishes?minFen=2000&maxFen=1000')).status).toBe(400)
     expect((await api.call('/dishes?minFen=-1')).status).toBe(400)
-    expect((await api.call('/dishes/candidates', 'GET', undefined, a)).status).toBe(400)
+    const unified = await api.call('/dishes/candidates', 'GET', undefined, a)
+    expect((await unified.json()).data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 102 }),
+        expect.objectContaining({ id: 103 }),
+      ]),
+    )
     expect((await api.call('/dishes/105')).status).toBe(404)
     for (let i = 0; i < 2; i++)
       expect((await api.call('/me/favorites/108', 'PUT', undefined, b)).status).toBe(200)
@@ -117,8 +124,7 @@ it('U-C2/F2 图片校验与权限、重复检测、原作者重交和审核版�
     ).toBe(400)
     const draft = {
       name: '测试滑蛋饭',
-      campus: '粤海',
-      cafeteria: '示例一食堂',
+      cafeteria: '南区食堂',
       floor: '1 层',
       window: '99 号窗口',
       priceFen: 1800,
@@ -127,6 +133,9 @@ it('U-C2/F2 图片校验与权限、重复检测、原作者重交和审核版�
       imageId,
       description: '学生原创投稿',
     }
+    expect(
+      (await api.call('/dishes', 'POST', { ...draft, cafeteria: '无对应选项' }, a)).status,
+    ).toBe(400)
     expect((await api.call('/dishes', 'POST', { ...draft, mealSlots: [] }, a)).status).toBe(400)
     expect((await api.call('/dishes', 'POST', { ...draft, priceFen: -1 }, a)).status).toBe(400)
     expect((await api.call('/dishes', 'POST', draft, b)).status).toBe(403)
@@ -152,7 +161,13 @@ it('U-C2/F2 图片校验与权限、重复检测、原作者重交和审核版�
     ).toBe(200)
     const revised = (await (await api.call('/me/submissions/' + id, 'GET', undefined, a)).json())
       .data
-    expect(revised).toMatchObject({ id, version: 2, status: 'PENDING', reason: null })
+    expect(revised).toMatchObject({
+      id,
+      version: 2,
+      status: 'PENDING',
+      reason: null,
+      cafeteria: '南区餐厅',
+    })
     expect(
       (
         await api.call(
@@ -312,6 +327,42 @@ it('演示目录升级补充三道榜单样例而保留真实菜品和既有评�
     ).toBe(0)
     const lunch = await api.call('/dishes?meal=LUNCH')
     expect((await lunch.json()).data.total).toBe(5)
+  } finally {
+    await api.close()
+  }
+})
+
+it('统一旧食堂名称，保留同名菜、门店和评价，旧筛选仍可用', async () => {
+  const api = await setup()
+  try {
+    api.db.exec(`
+      UPDATE dishes SET cafeteria = '南区餐厅' WHERE id = 101;
+      INSERT INTO dishes (id, name, campus, cafeteria, floor, window, price_fen, owner_id, status, updated_at)
+      VALUES
+        (110, '番茄鸡蛋面', '粤海', '南区食堂', '1 层', '1 号窗口', 1000, 2, 'APPROVED', '2026-12-15'),
+        (111, '炒螺蛳粉', '粤海', '老螺纪（外卖）', '楼层未注明', '外卖', 1700, 1, 'APPROVED', '2026-12-15'),
+        (112, '孜然牛肉拌饭', '粤海', '小浩同学', '楼层未注明', '商家窗口未注明', 1900, 2, 'PENDING', '2026-12-15');
+      INSERT INTO comments (user_id, dish_id, content, created_at) VALUES (1, 110, '保留测试评论', '2026-12-15');
+    `)
+    expect(migrateDishCafeterias(api.db)).toBe(10)
+    expect(migrateDishCafeterias(api.db)).toBe(0)
+    const records = api.db
+      .prepare('SELECT id, cafeteria, window, version FROM dishes WHERE id >= 110 ORDER BY id')
+      .all()
+    expect(records).toEqual([
+      { id: 110, cafeteria: '南区餐厅', window: '1 号窗口（原记录 110）', version: 2 },
+      { id: 111, cafeteria: '外卖', window: '老螺纪', version: 2 },
+      { id: 112, cafeteria: '其他', window: '小浩同学', version: 2 },
+    ])
+    const filtered = await api.call('/dishes?cafeteria=南区食堂')
+    expect((await filtered.json()).data.items).toMatchObject([
+      { id: 101, cafeteria: '南区餐厅' },
+      { id: 110, cafeteria: '南区餐厅' },
+    ])
+    expect(api.db.prepare('SELECT content FROM comments WHERE dish_id = 110').get()).toMatchObject({
+      content: '保留测试评论',
+    })
+    expect(api.db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
   } finally {
     await api.close()
   }

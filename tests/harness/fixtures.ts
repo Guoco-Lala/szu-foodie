@@ -48,6 +48,7 @@ export function seedFixtures(db: Database, reset = false) {
       DELETE FROM likes;
       DELETE FROM ratings;
       DELETE FROM meal_choices;
+      DELETE FROM daily_choices;
       DELETE FROM favorites;
       DELETE FROM dish_meals;
       DELETE FROM dishes;
@@ -149,7 +150,6 @@ export function fixtureRoutes(db: Database, allowReset = false) {
     const viewer = requireViewer(db, req, 'STUDENT')
     const url = new URL(req.originalUrl, 'http://localhost')
     const meal = mealFromValue(url.searchParams.get('meal'))
-    if (!meal) badRequest('请选择午餐或晚餐。')
     const items = matchingDishes(db, readFilterQuery(url.searchParams), meal, viewer.id)
     send(res, { items, total: items.length })
   })

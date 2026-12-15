@@ -153,27 +153,6 @@
   padding: 0;
   min-width: 0;
 }
-.m01-page .m01-meals {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1.2rem;
-}
-.m01-meals label {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  border: 1px solid var(--m01-line);
-  border-radius: 999px;
-  min-height: 44px;
-  padding: 0.35rem 0.8rem;
-  cursor: pointer;
-}
-.m01-meals label:has(:checked) {
-  background: var(--m01-surface);
-  border-color: var(--m01-brand);
-  color: var(--m01-brand);
-  font-weight: 700;
-}
 .m01-draw-grid {
   display: grid;
   grid-template-columns: minmax(245px, 0.8fr) minmax(0, 1.7fr);
@@ -232,12 +211,9 @@
   background: var(--m01-surface);
   border-color: var(--m01-brand);
 }
-.m01-result img {
-  width: 100%;
-  max-height: 215px;
-  object-fit: cover;
-  border-radius: 10px;
-  margin-top: 0.65rem;
+.m01-result-photo {
+  max-width: 420px;
+  margin: 0.65rem auto 0;
 }
 .m01-result-name {
   margin-top: 0.8rem;
@@ -375,11 +351,15 @@
 }
 .m01-rank-list li {
   display: grid;
-  grid-template-columns: 1.8rem minmax(0, 1fr) auto auto;
+  grid-template-columns: 1.4rem clamp(2.25rem, 8vw, 3rem) minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.5rem;
   padding: 0.65rem 0;
   border-top: 1px solid var(--m01-line);
+}
+.m01-rank-list a,
+.m01-rank-list small {
+  overflow-wrap: anywhere;
 }
 .m01-rank-number {
   color: var(--m01-brand);
@@ -438,6 +418,10 @@
   gap: 1rem;
   align-items: start;
 }
+.m01-review-grid > article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .m01-review-list {
   display: grid;
   gap: 0.5rem;
@@ -474,11 +458,7 @@
   margin-top: 1rem;
 }
 .m01-review-photo {
-  width: 100%;
-  max-height: 240px;
-  object-fit: cover;
   margin-top: 0.65rem;
-  border-radius: 10px;
 }
 .m01-review-form {
   display: grid;
@@ -497,4 +477,8 @@
   .m01-review-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.m01-demo-rankings {
+  margin-top: 2rem;
 }

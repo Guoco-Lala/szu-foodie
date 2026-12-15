@@ -11,12 +11,13 @@
 | GET /me/submissions | 学生 | 本人所有状态，含 reason 和原始投稿字段 | M02 |
 | GET /me/favorites、PUT 或 DELETE /me/favorites/{id} | 学生 | 收藏列表和幂等增删，id 为菜品编号 | M02 |
 | GET /dishes/candidates | 学生 | 同一条件下全量匹配的去重摘要，固定路径优先于动态 id | M02 |
-| GET /me/meals/today、PUT /me/meals/today/{meal} | 学生 | 当日两餐和单餐确认，见[抽签详情](meal-draw.md) | M01 |
+| GET、PUT /me/choice/today | 学生 | 读取或更新今天的统一选餐记录，见[抽签详情](meal-draw.md) | M01 |
+| GET /me/meals/today、PUT /me/meals/today/{meal} | 学生 | 兼容旧餐段接口 | M01 |
 | GET /dishes/{id}/feedback | 公开 | 返回评分统计和当前会话的 myScore、liked、likeCount | M01 |
 | PUT /dishes/{id}/rating、GET /me/ratings | 学生 | 提交整数 score，返回 myScore、average、count、distribution；本人评价按时间分页 | M01 |
 | PUT 或 DELETE /dishes/{id}/like | 学生 | 幂等设置，返回 liked、likeCount | M01 |
 | GET 或 POST /dishes/{id}/comments、DELETE /dishes/{id}/comments/{commentId} | 已公开菜品可读，写入需学生身份 | content 去空白后 1–500 字符，按时间和 id 倒序分页，仅作者可删除 | M01 |
-| GET /rankings | 公开 | 食堂可选，至少五人评分，返回 items 和 cafeterias，前十条目含人数、均分、各星数量 | M01 |
+| GET /rankings | 公开 | 食堂可选，真实评分至少五人，返回 items、demoItems 和 cafeterias，前十条目含人数、均分、各星数量 | M01 |
 | GET /admin/dishes、POST /admin/dishes/{id}/review | 管理员 | 按 status 查询。提交 decision 为 APPROVE 或 REJECT，驳回必填 reason（1–500 字符），附申请 version | M01 |
 | GET、PUT 或 DELETE /admin/dishes/{id} | 管理员 | 读取完整菜品、编辑或删除，更新和删除必须提交当前 version，冲突返回 409 | M01 |
 
@@ -32,11 +33,11 @@
 
 2026-12-13 已在正式应用中接入。注册与登录请求均为 `{ "nickname": "学生甲", "password": "Foodie2026!" }`。昵称去空白后 2–30 字，密码 8–128 字，注册固定创建 STUDENT。Cookie 为 HttpOnly、SameSite=Lax，可按部署环境开启 Secure。
 
-公开列表支持 `sort=default|priceAsc|priceDesc|newest`。默认按 ID 升序，最新收录按 ID 降序，价格同分按 ID 升序。筛选后排序，最后分页。`minFen`、`maxFen` 包含端点，同组 tags 任一匹配，各类条件同时满足。候选端点要求 meal，返回完整结果，不使用列表分页。
+公开列表支持 `sort=default|priceAsc|priceDesc|newest`。默认按 ID 升序，最新收录按 ID 降序，价格同分按 ID 升序。筛选后排序，最后分页。`minFen`、`maxFen` 包含端点，同组 tags 任一匹配，各类条件同时满足。候选端点返回完整结果，不使用列表分页。现行页面使用统一候选池，旧客户端仍可按 meal 过滤。
 
 `GET /me/submissions/{id}` 读取本人的完整投稿，用于被驳回后的编辑恢复。本人列表和单项均含 `reason,version` 及原始字段。
 
-投稿 JSON 包含 `name,campus,cafeteria,floor,window,priceFen,tags,mealSlots,imageId,description`，修改增加原 `version`。位置及名称为去空白后 1–60 字，价格为 0–1000000 整数分，标签最多 10 个且每个 1–20 字，介绍 1–1000 字。餐次至少一项。重复位置与名称返回 409。新增和修订响应包含 `id,status,version`。
+投稿 JSON 包含 `name,campus,cafeteria,floor,window,priceFen,tags,mealSlots,imageId,description`，修改增加原 `version`。`campus` 为旧接口兼容字段，投稿和编辑界面不再使用。新增默认粤海，编辑沿用原值。位置及名称为去空白后 1–60 字，价格为 0–1000000 整数分，标签最多 10 个且每个 1–20 字，介绍 1–1000 字。`mealSlots` 为旧客户端兼容字段。新投稿省略时加入通用候选，旧记录编辑时保留已有字段。重复位置与名称返回 409。新增和修订响应包含 `id,status,version`。
 
 图片使用 multipart 字段 `image`，最多一张且不超过 10MB。服务端解码真实 JPG/PNG，校正方向、缩小至 1600px 范围并转 WebP。`GET /images/{id}` 在菜品通过后公开，待公开图片限上传者和管理员，API 响应使用 no-store。大小超限返回 413，无效格式返回 400。绑定投稿时再次核对图片归属。
 
@@ -47,6 +48,8 @@
 
 管理员编辑沿用投稿内容字段，保留投稿人、审核状态、理由和既有评分、收藏及餐食记录，成功后版本加一。可保留原图（含无图），替换时仅允许绑定管理员自己上传的图片。删除必须附上 JSON `{"version":2}`，事务内删除菜品、关联互动和餐食记录，保留图片文件及已删除菜品编号。删除后公开详情返回 404。
 
-投稿、管理员编辑、发现和抽签的食堂下拉共用 `src/types/foodie.ts` 中的校内选项。编辑时能保留原有非标准名称，筛选读取已公开菜品的食堂名称。接口继续接受已有食堂名称。
+投稿、管理员编辑、发现、抽签和榜单共用九个标准食堂选项。服务启动时将已有菜品归入标准分类。已知旧食堂别名继续适用于查询和写入，门店名存入窗口字段，无法确认食堂的历史菜品归入「其他」。新提交的食堂必须能对应标准选项。迁移保留菜品编号，修改位置时递增版本。同位置同名的旧记录用原窗口和菜品编号区分。
 
 匿名访问 `GET /me?optional=true` 返回 `data: null`，用于客户端启动恢复会话。`GET /me` 及其他受保护接口的 401 语义照旧。同一昵称一分钟时间窗口内连续失败五次后返回 429，响应附带 `Retry-After`。登录节流依据 [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#login-throttling)。
+
+榜单接口的 `demoItems` 仅包含明确标注的演示评分，不写入同学的评分记录。接口中 `items`、详情评价、个人评价和真实评分门槛仍依据实际学生提交数据。

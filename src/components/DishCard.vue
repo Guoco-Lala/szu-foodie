@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router'
 import { ref } from 'vue'
-import { mealLabels, type DishSummary } from '../types/foodie'
+import type { DishSummary } from '../types/foodie'
+import DishPhoto from './DishPhoto.vue'
 import { useCatalogStore } from '../stores/catalog'
 import { useSessionStore } from '../stores/session'
 import { errorMessage } from '../api/request'
@@ -26,16 +27,9 @@ async function favorite(id: number) {
 </script>
 <template>
   <article class="dish-card">
-    <RouterLink class="dish-image-wrap" :to="`/dishes/${dish.id}`"
-      ><img v-if="dish.imageUrl" :src="dish.imageUrl" :alt="dish.name" loading="lazy" /><span
-        v-else
-        class="dish-placeholder"
-        aria-hidden="true"
-        >食</span
-      ><span class="meal-note">{{
-        dish.mealSlots.map((meal) => mealLabels[meal]).join(' · ')
-      }}</span></RouterLink
-    >
+    <RouterLink class="dish-image-wrap" :to="`/dishes/${dish.id}`" :aria-label="`查看${dish.name}`">
+      <DishPhoto :src="dish.imageUrl" />
+    </RouterLink>
     <div class="dish-card-body">
       <div class="dish-card-heading">
         <RouterLink :to="`/dishes/${dish.id}`"

@@ -16,13 +16,11 @@ export const detailSchema = dishSchema.extend({ description: z.string() })
 export type DishDetail = z.infer<typeof detailSchema>
 export interface DishDraft {
   name: string
-  campus: string
   cafeteria: string
   floor: string
   window: string
   priceFen: number
   tags: string[]
-  mealSlots: Meal[]
   imageId: number
   description: string
   version?: number

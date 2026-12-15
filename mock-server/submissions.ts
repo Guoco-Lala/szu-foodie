@@ -1,14 +1,22 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { dishSummary, transaction, type Database, type Row } from './database'
+import { legacyDishLocation, standardCafeteria } from '../src/types/cafeterias'
+import {
+  dishDescription,
+  dishSummary,
+  rowText,
+  transaction,
+  type Database,
+  type Row,
+} from './database'
 import { bodyRecord, conflict, forbidden, notFound, pagination, positiveId, send } from './http'
 import { requireViewer } from './session'
 
 const text = z.string().trim().min(1).max(60)
 export const dishFieldsSchema = z.object({
   name: text,
-  campus: text,
-  cafeteria: text,
+  campus: text.optional(),
+  cafeteria: text.refine((value) => standardCafeteria(value) !== undefined),
   floor: text,
   window: text,
   priceFen: z.number().int().nonnegative().max(1000000),
@@ -16,7 +24,8 @@ export const dishFieldsSchema = z.object({
   mealSlots: z
     .array(z.enum(['LUNCH', 'DINNER']))
     .min(1)
-    .max(2),
+    .max(2)
+    .optional(),
   description: z.string().trim().min(1).max(1000),
 })
 export const draftSchema = dishFieldsSchema.extend({
@@ -27,7 +36,7 @@ export const draftSchema = dishFieldsSchema.extend({
 function submission(db: Database, row: Row) {
   return {
     ...dishSummary(db, row),
-    description: row.description,
+    description: dishDescription(row),
     ownerId: row.owner_id,
     status: row.status,
     version: row.version,
@@ -41,22 +50,36 @@ function validateRelations(
   input: z.infer<typeof draftSchema>,
   ownerId: number,
   id = 0,
+  campus = input.campus ?? defaultCampus,
 ) {
   const image = db
     .prepare('SELECT id FROM images WHERE id = ? AND owner_id = ?')
     .get(input.imageId, ownerId)
   if (!image) forbidden('请选择本人上传的图片。')
-  ensureUniqueDish(db, input, id)
+  ensureUniqueDish(db, input, id, campus)
 }
 
-export function ensureUniqueDish(db: Database, input: z.infer<typeof dishFieldsSchema>, id = 0) {
+const defaultCampus = '粤海'
+
+export function ensureUniqueDish(
+  db: Database,
+  input: z.infer<typeof dishFieldsSchema>,
+  id: number,
+  campus: string,
+) {
   const duplicate = db
     .prepare(
       'SELECT id FROM dishes WHERE campus = ? AND cafeteria = ? AND floor = ? AND window = ? AND name = ? AND id != ?',
     )
-    .get(input.campus, input.cafeteria, input.floor, input.window, input.name, id)
+    .get(campus, input.cafeteria, input.floor, input.window, input.name, id)
   if (duplicate) conflict('相同位置已有同名菜品，请核对菜名和窗口。')
 }
+export function standardizeDishLocation<T extends { cafeteria: string; window: string }>(
+  input: T,
+): T {
+  return { ...input, ...legacyDishLocation(input.cafeteria, input.window) }
+}
+
 export function replaceDishMeals(db: Database, id: number, mealSlots: readonly string[]) {
   db.prepare('DELETE FROM dish_meals WHERE dish_id = ?').run(id)
   for (const meal of new Set(mealSlots))
@@ -93,7 +116,7 @@ export function submissionRoutes(db: Database) {
   })
   router.post('/dishes', (req, res) => {
     const viewer = requireViewer(db, req, 'STUDENT')
-    const input = draftSchema.parse(bodyRecord(req))
+    const input = standardizeDishLocation(draftSchema.parse(bodyRecord(req)))
     const result = transaction(db, () => {
       validateRelations(db, input, viewer.id)
       const created = db
@@ -102,7 +125,7 @@ export function submissionRoutes(db: Database) {
         )
         .run(
           input.name,
-          input.campus,
+          input.campus ?? defaultCampus,
           input.cafeteria,
           input.floor,
           input.window,
@@ -114,7 +137,7 @@ export function submissionRoutes(db: Database) {
           new Date().toISOString(),
         )
       const id = Number(created.lastInsertRowid)
-      replaceDishMeals(db, id, input.mealSlots)
+      replaceDishMeals(db, id, input.mealSlots ?? ['LUNCH', 'DINNER'])
       return { id, status: 'PENDING', version: 1 }
     })
     send(res, result, 201)
@@ -122,19 +145,20 @@ export function submissionRoutes(db: Database) {
   router.put('/dishes/:id', (req, res) => {
     const viewer = requireViewer(db, req, 'STUDENT')
     const id = positiveId(req.params.id, '菜品编号')
-    const input = draftSchema.parse(bodyRecord(req))
+    const input = standardizeDishLocation(draftSchema.parse(bodyRecord(req)))
     const result = transaction(db, () => {
       const current = db.prepare('SELECT * FROM dishes WHERE id = ?').get(id)
       if (!current) notFound('投稿不存在。')
       if (current.owner_id !== viewer.id) forbidden()
       if (current.status !== 'REJECTED' || current.version !== input.version)
         conflict('投稿状态或版本已变化，请重新加载。')
-      validateRelations(db, input, viewer.id, id)
+      const campus = input.campus ?? rowText(current.campus)
+      validateRelations(db, input, viewer.id, id, campus)
       db.prepare(
         "UPDATE dishes SET name=?, campus=?, cafeteria=?, floor=?, window=?, price_fen=?, tags=?, image_id=?, description=?, status='PENDING', version=version+1, reason=NULL, reviewer_id=NULL, updated_at=? WHERE id=?",
       ).run(
         input.name,
-        input.campus,
+        campus,
         input.cafeteria,
         input.floor,
         input.window,
@@ -145,7 +169,7 @@ export function submissionRoutes(db: Database) {
         new Date().toISOString(),
         id,
       )
-      replaceDishMeals(db, id, input.mealSlots)
+      if (input.mealSlots) replaceDishMeals(db, id, input.mealSlots)
       return { id, status: 'PENDING', version: Number(current.version) + 1 }
     })
     send(res, result)

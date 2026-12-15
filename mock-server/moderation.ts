@@ -1,7 +1,15 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { dishStatuses, type ReviewDecision, type ReviewDish } from '../src/types/foodie'
-import { dishSummary, rowNumber, rowText, transaction, type Database, type Row } from './database'
+import {
+  dishDescription,
+  dishSummary,
+  rowNumber,
+  rowText,
+  transaction,
+  type Database,
+  type Row,
+} from './database'
 import {
   badRequest,
   bodyRecord,
@@ -14,7 +22,12 @@ import {
   textField,
 } from './http'
 import { requireViewer } from './session'
-import { dishFieldsSchema, ensureUniqueDish, replaceDishMeals } from './submissions'
+import {
+  dishFieldsSchema,
+  ensureUniqueDish,
+  replaceDishMeals,
+  standardizeDishLocation,
+} from './submissions'
 
 const reviewSelect =
   'SELECT d.*, u.nickname AS owner_nickname FROM dishes d JOIN users u ON u.id = d.owner_id'
@@ -24,7 +37,7 @@ function toReviewDish(db: Database, row: Row): ReviewDish {
   if (!status) throw new Error('数据库审核状态无效')
   return {
     ...dishSummary(db, row),
-    description: rowText(row.description),
+    description: dishDescription(row),
     ownerId: rowNumber(row.owner_id),
     ownerNickname: rowText(row.owner_nickname),
     status,
@@ -108,13 +121,14 @@ function editDish(
         .get(input.imageId, adminId)
       if (!owned) forbidden('替换时请选择本人上传的图片。')
     }
-    ensureUniqueDish(db, input, id)
+    const campus = input.campus ?? rowText(row.campus)
+    ensureUniqueDish(db, input, id, campus)
     db.prepare(
       `UPDATE dishes SET name=?, campus=?, cafeteria=?, floor=?, window=?, price_fen=?,
         tags=?, image_id=?, description=?, version=version+1, updated_at=? WHERE id=?`,
     ).run(
       input.name,
-      input.campus,
+      campus,
       input.cafeteria,
       input.floor,
       input.window,
@@ -125,7 +139,7 @@ function editDish(
       timestamp,
       id,
     )
-    replaceDishMeals(db, id, input.mealSlots)
+    if (input.mealSlots) replaceDishMeals(db, id, input.mealSlots)
     return toReviewDish(db, reviewRow(db, id))
   })
 }
@@ -171,7 +185,16 @@ export function moderationRoutes(db: Database, now: () => Date) {
   router.put('/admin/dishes/:id', (req, res) => {
     const viewer = requireViewer(db, req, 'ADMIN')
     const id = positiveId(req.params.id, '菜品编号')
-    send(res, editDish(db, id, viewer.id, editSchema.parse(bodyRecord(req)), now().toISOString()))
+    send(
+      res,
+      editDish(
+        db,
+        id,
+        viewer.id,
+        standardizeDishLocation(editSchema.parse(bodyRecord(req))),
+        now().toISOString(),
+      ),
+    )
   })
   router.delete('/admin/dishes/:id', (req, res) => {
     requireViewer(db, req, 'ADMIN')

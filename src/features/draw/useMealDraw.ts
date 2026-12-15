@@ -1,11 +1,11 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { getCandidates } from '../../api/draw'
 import { ApiError, errorMessage } from '../../api/request'
-import type { DishFilters, DishSummary, Meal } from '../../types/foodie'
+import type { DishFilters, DishSummary } from '../../types/foodie'
 import { drawNext, newRound } from './round'
 import { useTodayMeals } from './todayMeals'
 
-export function useMealDraw(meal: Ref<Meal>, filters: Ref<DishFilters>, viewerId: Ref<number>) {
+export function useMealDraw(filters: Ref<DishFilters>, viewerId: Ref<number>) {
   const records = useTodayMeals()
   const candidates = ref<DishSummary[]>([])
   const selectedIds = ref(new Set<number>())
@@ -54,7 +54,7 @@ export function useMealDraw(meal: Ref<Meal>, filters: Ref<DishFilters>, viewerId
   }
 
   watch(
-    [meal, filters, viewerId, refreshQuery],
+    [filters, viewerId, refreshQuery],
     async (_, __, onCleanup) => {
       const controller = new AbortController()
       onCleanup(() => controller.abort())
@@ -64,7 +64,7 @@ export function useMealDraw(meal: Ref<Meal>, filters: Ref<DishFilters>, viewerId
       isLoading.value = !rangeError.value
       if (rangeError.value) return
       try {
-        const response = await getCandidates(meal.value, filters.value, controller.signal)
+        const response = await getCandidates(filters.value, controller.signal)
         if (controller.signal.aborted) return
         candidates.value = [...new Map(response.items.map((item) => [item.id, item])).values()]
         restoreCandidates()
@@ -118,7 +118,7 @@ export function useMealDraw(meal: Ref<Meal>, filters: Ref<DishFilters>, viewerId
     const today = records.today
     const dish = result.value
     if (!today || !dish || isReading.value || isSaving.value || hasConflict.value) return
-    const previous = today[meal.value]
+    const previous = today.choice
     if (previous && previous.dish.id !== dish.id && !replace) {
       needsReplacement.value = true
       return
@@ -132,7 +132,7 @@ export function useMealDraw(meal: Ref<Meal>, filters: Ref<DishFilters>, viewerId
     needsReplacement.value = false
     saveError.value = ''
     try {
-      await records.save(meal.value, date, dishId)
+      await records.save(date, dishId)
       if (scope === saveScope) savedDishId.value = dishId
     } catch (error) {
       if (scope !== saveScope) return

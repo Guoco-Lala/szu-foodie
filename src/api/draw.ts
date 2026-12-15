@@ -1,8 +1,9 @@
-import type { DishFilters, Meal } from '../types/foodie'
-import { candidatesSchema, mealChoiceSchema, todayMealsSchema } from './schemas'
+import { standardCafeteria } from '../types/cafeterias'
+import type { DishFilters } from '../types/foodie'
+import { candidatesSchema, dailyChoiceSchema, todayChoiceSchema } from './schemas'
 import { request } from './request'
 
-const textFilters = ['q', 'campus', 'cafeteria', 'floor'] as const
+const textFilters = ['q', 'cafeteria', 'floor'] as const
 const priceFilters = ['minFen', 'maxFen'] as const
 
 export function filterQuery(filters: DishFilters): URLSearchParams {
@@ -27,10 +28,10 @@ function parsePrice(value: string | null): number | undefined {
 }
 
 export function readFilterQuery(query: URLSearchParams): DishFilters {
+  const cafeteria = query.get('cafeteria') || undefined
   return {
     q: query.get('q') ?? undefined,
-    campus: query.get('campus') ?? undefined,
-    cafeteria: query.get('cafeteria') ?? undefined,
+    cafeteria: cafeteria ? (standardCafeteria(cafeteria) ?? cafeteria) : undefined,
     floor: query.get('floor') ?? undefined,
     minFen: parsePrice(query.get('minFen')),
     maxFen: parsePrice(query.get('maxFen')),
@@ -43,18 +44,17 @@ export function readFilterQuery(query: URLSearchParams): DishFilters {
   }
 }
 
-export function getCandidates(meal: Meal, filters: DishFilters, signal?: AbortSignal) {
+export function getCandidates(filters: DishFilters, signal?: AbortSignal) {
   const query = filterQuery(filters)
-  query.set('meal', meal)
   return request(`/dishes/candidates?${query}`, candidatesSchema, { signal })
 }
 
 export function getTodayMeals(signal?: AbortSignal) {
-  return request('/me/meals/today', todayMealsSchema, { signal })
+  return request('/me/choice/today', todayChoiceSchema, { signal })
 }
 
-export function confirmMeal(meal: Meal, date: string, dishId: number) {
-  return request(`/me/meals/today/${meal}`, mealChoiceSchema, {
+export function confirmMeal(date: string, dishId: number) {
+  return request('/me/choice/today', dailyChoiceSchema, {
     method: 'PUT',
     body: { date, dishId },
   })

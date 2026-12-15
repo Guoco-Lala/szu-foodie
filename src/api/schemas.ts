@@ -30,17 +30,12 @@ export function pageSchema<T extends z.ZodType>(item: T) {
 
 export const candidatesSchema = z.object({ items: z.array(dishSchema), total: count })
 const date = z.iso.date()
-export const mealChoiceSchema = z.object({
+export const dailyChoiceSchema = z.object({
   date,
-  meal: z.enum(meals),
   dish: dishSchema,
   confirmedAt: z.iso.datetime({ offset: true }),
 })
-export const todayMealsSchema = z.object({
-  date,
-  LUNCH: mealChoiceSchema.nullable(),
-  DINNER: mealChoiceSchema.nullable(),
-})
+export const todayChoiceSchema = z.object({ date, choice: dailyChoiceSchema.nullable() })
 
 const dateTime = z.iso.datetime({ offset: true })
 const starsSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
@@ -66,8 +61,10 @@ export const commentSchema = z.object({
   content: z.string(),
   createdAt: dateTime,
 })
+const rankingItemSchema = dishSchema.extend({ average, count, distribution: distributionSchema })
 export const rankingsSchema = z.object({
-  items: z.array(dishSchema.extend({ average, count, distribution: distributionSchema })),
+  items: z.array(rankingItemSchema),
+  demoItems: z.array(rankingItemSchema).default([]),
   cafeterias: z.array(z.string()),
 })
 export const reviewDishSchema = dishSchema.extend({

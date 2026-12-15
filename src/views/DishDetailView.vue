@@ -5,7 +5,7 @@ import { getDish, type DishDetail } from '../api/catalog'
 import { errorMessage } from '../api/request'
 import { useCatalogStore } from '../stores/catalog'
 import { useSessionStore } from '../stores/session'
-import { mealLabels } from '../types/foodie'
+import DishPhoto from '../components/DishPhoto.vue'
 import DishFeedback from '../features/reviews/DishFeedback.vue'
 import EmptyState from '../components/EmptyState.vue'
 const route = useRoute()
@@ -60,23 +60,14 @@ async function favorite(id: number) {
         @retry="refresh += 1"
       /><template v-else-if="dish"
         ><div class="detail-grid">
-          <div class="detail-image">
-            <img v-if="dish.imageUrl" :src="dish.imageUrl" :alt="dish.name" />
-            <span v-else class="dish-placeholder" aria-hidden="true">食</span>
-          </div>
+          <DishPhoto :src="dish.imageUrl" :alt="dish.name" eager />
           <div class="detail-copy">
-            <p class="dish-location">
-              {{ dish.campus }} · {{ dish.cafeteria }} · {{ dish.window }}
-            </p>
+            <p class="dish-location">{{ dish.cafeteria }} · {{ dish.window }}</p>
             <h1>{{ dish.name }}</h1>
             <p class="detail-description">{{ dish.description }}</p>
             <div class="detail-meta">
               <div>
                 <span>价格</span><strong>¥{{ (dish.priceFen / 100).toFixed(2) }}</strong>
-              </div>
-              <div>
-                <span>适合餐次</span
-                ><strong>{{ dish.mealSlots.map((meal) => mealLabels[meal]).join(' / ') }}</strong>
               </div>
               <div>
                 <span>位置</span><strong>{{ dish.floor }} · {{ dish.window }}</strong>
@@ -97,7 +88,7 @@ async function favorite(id: number) {
               ><RouterLink
                 v-if="session.role !== 'ADMIN'"
                 class="button secondary"
-                :to="{ path: '/today', query: { q: dish.name, meal: dish.mealSlots[0] } }"
+                :to="{ path: '/today', query: { q: dish.name } }"
                 >去抽签页</RouterLink
               >
             </div>

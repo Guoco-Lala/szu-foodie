@@ -87,7 +87,7 @@ async function signOut() {
         </div>
       </div>
       <div class="container footer-bottom">
-        <span>© 2026 SZU Foodie</span><span>粤海校区 · 让选择轻松一点</span>
+        <span>© 2026 SZU Foodie</span><span>让选择轻松一点</span>
       </div>
     </footer>
   </div>
