@@ -13,7 +13,7 @@ const route = useRoute()
 const error = ref('')
 async function favorite(id: number) {
   if (!session.isLoggedIn) {
-    await router.push({ path: '/login', query: { next: route.fullPath } })
+    await router.push({ path: '/login', query: { next: route.fullPath, favorite: id } })
     return
   }
   error.value = ''
@@ -27,10 +27,14 @@ async function favorite(id: number) {
 <template>
   <article class="dish-card">
     <RouterLink class="dish-image-wrap" :to="`/dishes/${dish.id}`"
-      ><img :src="dish.imageUrl ?? '/images/food.jpg'" :alt="dish.name" loading="lazy" /><span
-        class="meal-note"
-        >{{ dish.mealSlots.map((meal) => mealLabels[meal]).join(' · ') }}</span
-      ></RouterLink
+      ><img v-if="dish.imageUrl" :src="dish.imageUrl" :alt="dish.name" loading="lazy" /><span
+        v-else
+        class="dish-placeholder"
+        aria-hidden="true"
+        >食</span
+      ><span class="meal-note">{{
+        dish.mealSlots.map((meal) => mealLabels[meal]).join(' · ')
+      }}</span></RouterLink
     >
     <div class="dish-card-body">
       <div class="dish-card-heading">

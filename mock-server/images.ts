@@ -17,12 +17,12 @@ export function imageRoutes(db: Database, uploadDirectory: string) {
   router.post(
     '/images',
     (req, _res, next) => {
-      requireViewer(db, req, 'STUDENT')
+      requireViewer(db, req)
       next()
     },
     upload.single('image'),
     async (req, res) => {
-      const viewer = requireViewer(db, req, 'STUDENT')
+      const viewer = requireViewer(db, req)
       if (!req.file) badRequest('请选择 JPG 或 PNG 图片，最大 10MB。')
       const decoded = sharp(req.file.buffer, { limitInputPixels: 40000000 })
       const metadata = await decoded.metadata().catch(() => null)

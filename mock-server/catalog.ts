@@ -80,13 +80,24 @@ export function catalogRoutes(db: Database) {
     const items = matchingDishes(db, filters, input.meal, viewer?.id)
     if (isCandidates) return send(res, { items, total: items.length })
     sortDishes(items, input.sort)
-    const { page, pageSize, offset } = pagination(req)
+    const { page: requestedPage, pageSize } = pagination(req)
+    const page = Math.min(requestedPage, Math.max(1, Math.ceil(items.length / pageSize)))
+    const offset = (page - 1) * pageSize
     send(res, {
       items: items.slice(offset, offset + pageSize),
       page,
       pageSize,
       total: items.length,
     })
+  })
+  router.get('/dishes/cafeterias', (_req, res) => {
+    const rows = db
+      .prepare("SELECT DISTINCT cafeteria FROM dishes WHERE status = 'APPROVED' ORDER BY cafeteria")
+      .all()
+    send(
+      res,
+      rows.map((row) => row.cafeteria),
+    )
   })
   router.get('/dishes/:id', (req, res) => {
     const id = positiveId(req.params.id, '菜品编号')

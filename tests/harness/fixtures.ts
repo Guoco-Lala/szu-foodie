@@ -164,6 +164,15 @@ export function fixtureRoutes(db: Database, allowReset = false) {
       total: items.length,
     })
   })
+  router.get('/dishes/cafeterias', (_req, res) => {
+    send(
+      res,
+      db
+        .prepare('SELECT DISTINCT cafeteria FROM dishes ORDER BY cafeteria')
+        .all()
+        .map((row) => row.cafeteria),
+    )
+  })
   router.get('/dishes/:id', (req, res) => {
     const id = positiveId(req.params.id, '菜品编号')
     const row = db.prepare("SELECT * FROM dishes WHERE id = ? AND status = 'APPROVED'").get(id)

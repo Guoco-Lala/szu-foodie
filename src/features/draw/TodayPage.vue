@@ -89,7 +89,7 @@ const matchedFilters = computed(() => {
 </script>
 
 <template>
-  <main class="m01-page">
+  <div class="m01-page">
     <header class="m01-heading">
       <h1>今天吃什么</h1>
       <p>选好范围，抽一道今天想吃的菜。</p>
@@ -114,7 +114,7 @@ const matchedFilters = computed(() => {
               :model-value="filters"
               :update="(value: DishFilters) => (filters = value)"
             >
-              <DrawFilters v-model="filters" />
+              <DrawFilters show-favorites v-model="filters" />
             </slot>
           </fieldset>
         </details>
@@ -266,5 +266,5 @@ const matchedFilters = computed(() => {
       </div>
     </div>
     <p class="m01-footnote">实际供应以食堂窗口为准。</p>
-  </main>
+  </div>
 </template>

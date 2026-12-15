@@ -18,9 +18,10 @@ const pinia = createPinia()
 app.use(pinia)
 const session = useSessionStore(pinia)
 setUnauthorizedHandler(() => {
+  if (!session.isLoggedIn || router.currentRoute.value.path === '/login') return
   const next = router.currentRoute.value.fullPath
   session.clear()
-  void router.push({ path: '/login', query: { next } })
+  void router.replace({ path: '/login', query: { next } })
 })
 router.beforeEach((to) => {
   if (to.meta.requiresAuth && !session.isLoggedIn)

@@ -37,7 +37,7 @@ watch(
 )
 async function favorite(id: number) {
   if (!session.isLoggedIn) {
-    await router.push({ path: '/login', query: { next: route.fullPath } })
+    await router.push({ path: '/login', query: { next: route.fullPath, favorite: id } })
     return
   }
   favoriteError.value = ''
@@ -61,7 +61,8 @@ async function favorite(id: number) {
       /><template v-else-if="dish"
         ><div class="detail-grid">
           <div class="detail-image">
-            <img :src="dish.imageUrl ?? '/images/food.jpg'" :alt="dish.name" />
+            <img v-if="dish.imageUrl" :src="dish.imageUrl" :alt="dish.name" />
+            <span v-else class="dish-placeholder" aria-hidden="true">食</span>
           </div>
           <div class="detail-copy">
             <p class="dish-location">
@@ -94,6 +95,7 @@ async function favorite(id: number) {
               >
                 {{ catalog.isFavorite(dish.id) ? '取消收藏' : '收藏这道菜' }} <span>♡</span></button
               ><RouterLink
+                v-if="session.role !== 'ADMIN'"
                 class="button secondary"
                 :to="{ path: '/today', query: { q: dish.name, meal: dish.mealSlots[0] } }"
                 >去抽签页</RouterLink
@@ -103,7 +105,7 @@ async function favorite(id: number) {
           </div>
         </div>
         <section class="detail-notice">
-          <p>每一道公开菜品都经过审核。价格和窗口信息来自演示投稿，实际供应以窗口为准。</p>
+          <p>每一道公开菜品都经过审核。价格和窗口信息来自投稿，实际供应以窗口为准。</p>
         </section>
         <DishFeedback :dish-id="dish.id" :viewer="session.viewer"
       /></template>

@@ -49,7 +49,7 @@ async function signOut() {
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
   </header>
-  <RouterView />
+  <main><RouterView /></main>
 </template>
 
 <style>

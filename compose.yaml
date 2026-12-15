@@ -5,6 +5,8 @@ services:
       - '127.0.0.1:3001:3001'
     environment:
       SEED_DEMO: ${SEED_DEMO:-true}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      REFRESH_DEMO_CATALOG: ${REFRESH_DEMO_CATALOG:-false}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
     volumes:
       - foodie-data:/data

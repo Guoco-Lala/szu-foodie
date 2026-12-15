@@ -1,14 +1,22 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import CafeteriaSelect from '../../components/CafeteriaSelect.vue'
+import { getCafeterias } from '../../api/catalog'
 import type { DishFilters } from '../../types/foodie'
 
-const props = defineProps<{ modelValue: DishFilters }>()
+const props = defineProps<{ modelValue: DishFilters; showFavorites?: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: DishFilters] }>()
 
 function update<K extends keyof DishFilters>(key: K, value: DishFilters[K]) {
   emit('update:modelValue', { ...props.modelValue, [key]: value })
 }
 
-function text(event: Event, key: 'q' | 'campus' | 'cafeteria' | 'floor') {
+const cafeteriaOptions = ref<string[]>([])
+onMounted(async () => {
+  cafeteriaOptions.value = await getCafeterias().catch(() => [])
+})
+
+function text(event: Event, key: 'q' | 'campus' | 'floor') {
   if (event.target instanceof HTMLInputElement) update(key, event.target.value)
 }
 
@@ -40,7 +48,13 @@ function price(event: Event, key: 'minFen' | 'maxFen') {
       >关键词<input :value="modelValue.q" placeholder="菜名" @change="text($event, 'q')"
     /></label>
     <label>校区<input :value="modelValue.campus" @change="text($event, 'campus')" /></label>
-    <label>食堂<input :value="modelValue.cafeteria" @change="text($event, 'cafeteria')" /></label>
+    <label
+      >食堂<CafeteriaSelect
+        :model-value="modelValue.cafeteria ?? ''"
+        :options="cafeteriaOptions"
+        placeholder="全部食堂"
+        @update:model-value="update('cafeteria', $event)"
+    /></label>
     <label>楼层<input :value="modelValue.floor" @change="text($event, 'floor')" /></label>
     <label
       >最低预算（元）<input
@@ -64,7 +78,7 @@ function price(event: Event, key: 'minFen' | 'maxFen') {
         placeholder="例如 微辣、清淡"
         @change="tags"
     /></label>
-    <label class="m01-check m01-wide"
+    <label v-if="showFavorites" class="m01-check m01-wide"
       ><input
         type="checkbox"
         :checked="modelValue.favoritesOnly"

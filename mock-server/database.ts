@@ -47,6 +47,9 @@ export function openDatabase(path = ':memory:') {
       updated_at TEXT NOT NULL,
       UNIQUE (campus, cafeteria, floor, window, name)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS deleted_dishes (
+      id INTEGER PRIMARY KEY
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS dish_meals (
       dish_id INTEGER NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
       meal TEXT NOT NULL CHECK (meal IN ('LUNCH', 'DINNER')),

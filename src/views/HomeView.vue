@@ -2,14 +2,20 @@
 import { onMounted, ref } from 'vue'
 import { getDishes } from '../api/catalog'
 import { errorMessage } from '../api/request'
+import { useSessionStore } from '../stores/session'
 import type { DishSummary } from '../types/foodie'
 import DishCard from '../components/DishCard.vue'
+const session = useSessionStore()
 const featured = ref<DishSummary[]>([])
 const error = ref('')
 async function load() {
   error.value = ''
   try {
-    featured.value = (await getDishes({}, undefined)).items.slice(0, 3)
+    const { items } = await getDishes({}, undefined, 1, undefined, 'newest')
+    featured.value = [
+      ...items.filter((dish) => dish.imageUrl),
+      ...items.filter((dish) => !dish.imageUrl),
+    ].slice(0, 3)
   } catch (cause) {
     error.value = errorMessage(cause)
   }
@@ -26,7 +32,9 @@ onMounted(load)
           <p class="hero-intro">从校园里的每一道认真做好的菜开始，找到属于你的下一餐。</p>
           <div class="hero-actions">
             <RouterLink class="button primary" to="/explore">开始探索 <span>↗</span></RouterLink
-            ><RouterLink class="quiet-link" to="/today">直接帮我选一份 <span>→</span></RouterLink>
+            ><RouterLink v-if="session.role !== 'ADMIN'" class="quiet-link" to="/today"
+              >直接帮我选一份 <span>→</span></RouterLink
+            >
           </div>
         </div>
         <div class="hero-art">
@@ -60,7 +68,7 @@ onMounted(load)
         </div>
       </div>
     </section>
-    <section class="cta-band">
+    <section v-if="session.role !== 'ADMIN'" class="cta-band">
       <div class="container cta-inner">
         <div>
           <h2>发现了一道好菜？<br /><em>投稿告诉大家。</em></h2>

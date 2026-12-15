@@ -12,7 +12,7 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await login(page, '学生乙')
   await expect(page).toHaveURL(/publish/)
   await page.getByLabel('菜品名称 *', { exact: true }).fill('F2 滑蛋饭')
-  await page.getByLabel('所在食堂 *', { exact: true }).fill('示例二食堂')
+  await page.getByRole('combobox', { name: '所在食堂 *', exact: true }).selectOption('荔天餐厅')
   await page.getByLabel('楼层 *', { exact: true }).fill('2 层')
   await page.getByLabel('窗口 *', { exact: true }).fill('89 号窗口')
   await page.getByLabel('价格（元） *', { exact: true }).fill('18.50')
@@ -20,6 +20,12 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await page
     .getByLabel('菜品照片', { exact: true })
     .setInputFiles(resolve('public/images/food.jpg'))
+  await expect(page.getByAltText('待上传菜品预览')).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('菜品名称 *', { exact: true })).toHaveValue('F2 滑蛋饭')
+  await expect(page.getByRole('combobox', { name: '所在食堂 *', exact: true })).toHaveValue(
+    '荔天餐厅',
+  )
   await expect(page.getByAltText('待上传菜品预览')).toBeVisible()
   let failures = 0
   await page.route('**/api/v1/dishes', async (route) => {
@@ -64,6 +70,7 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await admin.reload()
   await admin.getByRole('button').filter({ hasText: 'F2 滑蛋饭' }).click()
   await expect(admin.getByText('第 2 版', { exact: false })).toBeVisible()
+  admin.once('dialog', (dialog) => dialog.accept())
   await admin.getByRole('button', { name: '通过投稿', exact: true }).click()
   await expect(admin.getByRole('status').filter({ hasText: '已通过' })).toBeVisible()
   await page.goto('/explore?meal=DINNER&q=F2')
@@ -74,6 +81,48 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
     path: test.info().outputPath('F2-正式重交与候选.png'),
     fullPage: true,
   })
+  await page.goto('/explore?meal=DINNER')
+  await page.getByRole('combobox', { name: '排序', exact: true }).selectOption('priceAsc')
+  await expect(page.locator('.dish-card').first()).toContainText('鱼片粥')
+  await page.getByRole('button', { name: '下一页', exact: true }).click()
+  await page.reload()
+  await expect(page.getByText('第 2 / 2 页')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: '排序', exact: true })).toHaveValue('priceAsc')
+  await admin.getByRole('button', { name: '已通过', exact: true }).click()
+  await admin.getByRole('button').filter({ hasText: 'F2 滑蛋饭' }).click()
+  await admin.getByRole('link', { name: '编辑菜品' }).click()
+  await expect(admin.getByRole('heading', { name: '编辑菜品' })).toBeVisible()
+  const cafeteria = admin.getByRole('combobox', { name: '所在食堂 *', exact: true })
+  await expect(cafeteria).toHaveValue('荔天餐厅')
+  await expect(cafeteria.locator('option')).toHaveText([
+    '请选择食堂',
+    '凯风餐厅',
+    '南区餐厅',
+    '听山餐厅',
+    '听荔餐厅',
+    '新西南食堂(凯风餐厅)',
+    '荔天餐厅',
+    '荔山餐厅',
+    '外卖',
+    '其他',
+  ])
+  await cafeteria.selectOption('新西南食堂(凯风餐厅)')
+  await admin.getByLabel('菜品名称 *', { exact: true }).fill('F2 新版滑蛋饭')
+  await admin.getByRole('button', { name: /保存修改/ }).click()
+  await expect(admin.getByRole('heading', { name: '菜品已更新。' })).toBeVisible()
+  await page.goto('/explore?meal=DINNER&q=F2')
+  await expect(page.getByRole('heading', { name: 'F2 新版滑蛋饭' })).toBeVisible()
+  await admin.getByRole('link', { name: '返回菜品审核' }).click()
+  await admin.getByRole('button').filter({ hasText: 'F2 新版滑蛋饭' }).click()
+  await expect(admin.getByText(/第 3 版/)).toBeVisible()
+  admin.once('dialog', (dialog) => dialog.dismiss())
+  await admin.getByRole('button', { name: '删除菜品' }).click()
+  await expect(admin.getByRole('heading', { name: 'F2 新版滑蛋饭' })).toBeVisible()
+  admin.once('dialog', (dialog) => dialog.accept())
+  await admin.getByRole('button', { name: '删除菜品' }).click()
+  await expect(admin.getByRole('status').filter({ hasText: '已删除' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '还没有找到合适的菜' })).toBeVisible()
   await adminContext.close()
 })
 
@@ -212,11 +261,11 @@ test('目录失败重试与会话过期后原位置恢复', async ({ page }) => 
   ).not.toHaveCount(0)
 })
 
-test('投稿会话失效重登保留输入与照片，目录排序分页可刷新', async ({ page }) => {
+test('投稿会话失效重登保留输入与照片', async ({ page }) => {
   await page.goto('/publish')
   await login(page, '学生丙')
   await page.getByLabel('菜品名称 *', { exact: true }).fill('会话恢复盖饭')
-  await page.getByLabel('所在食堂 *', { exact: true }).fill('示例三食堂')
+  await page.getByRole('combobox', { name: '所在食堂 *', exact: true }).selectOption('南区餐厅')
   await page.getByLabel('楼层 *', { exact: true }).fill('1 层')
   await page.getByLabel('窗口 *', { exact: true }).fill('1 号窗口')
   await page.getByLabel('价格（元） *', { exact: true }).fill('12.50')
@@ -240,13 +289,6 @@ test('投稿会话失效重登保留输入与照片，目录排序分页可刷�
   await expect(page.getByAltText('待上传菜品预览')).toBeVisible()
   await page.getByRole('button', { name: '提交审核', exact: false }).click()
   await expect(page.getByRole('heading', { name: '投稿已送达。' })).toBeVisible()
-  await page.goto('/explore?meal=DINNER')
-  await page.getByRole('combobox', { name: '排序', exact: true }).selectOption('priceAsc')
-  await expect(page.locator('.dish-card').first()).toContainText('鱼片粥')
-  await page.getByRole('button', { name: '下一页', exact: true }).click()
-  await page.reload()
-  await expect(page.getByText('第 2 / 2 页')).toBeVisible()
-  await expect(page.getByRole('combobox', { name: '排序', exact: true })).toHaveValue('priceAsc')
 })
 
 test('正式首页与手机发现布局、资源及运行时检查', async ({ page }) => {
@@ -281,4 +323,59 @@ test('正式首页与手机发现布局、资源及运行时检查', async ({ pa
   await page.screenshot({ path: test.info().outputPath('发现手机.png'), fullPage: true })
   expect(errors).toEqual([])
   expect(failedResources).toEqual([])
+})
+
+test('F-01、U-02：匿名收藏查询收敛，登录续做，会话失效只请求一次', async ({ page, context }) => {
+  let privateRequests = 0
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname === '/api/v1/dishes' && url.searchParams.get('favoritesOnly') === 'true') {
+      privateRequests += 1
+    }
+  })
+  await page.goto('/explore?meal=DINNER&favoritesOnly=true')
+  await expect(page.getByRole('heading', { name: '香辣拌面' })).toBeVisible()
+  await expect(page).not.toHaveURL(/favoritesOnly/)
+  await expect(page.getByRole('checkbox', { name: '仅收藏' })).toHaveCount(0)
+  expect(privateRequests).toBe(0)
+  await page.getByRole('button', { name: '收藏香辣拌面' }).click()
+  await login(page, '学生戊')
+  await expect(page.getByRole('button', { name: '取消收藏香辣拌面' })).toBeVisible()
+  await page.getByRole('checkbox', { name: '仅收藏' }).check()
+  await expect(page.locator('.dish-card')).toHaveCount(1)
+  privateRequests = 0
+  await context.clearCookies()
+  await page.getByRole('button', { name: '午餐', exact: true }).click()
+  await expect(page).toHaveURL(/login\?next=/)
+  await expect(page.getByRole('heading', { name: '欢迎回来' })).toBeVisible()
+  expect(privateRequests).toBe(1)
+  await login(page, '学生戊')
+  await expect(page).toHaveURL(/favoritesOnly=true/)
+  await expect(page.getByText('0 道菜品')).toBeVisible()
+})
+
+test('U-05、U-06：修正目录越界页码，错误预算不发送请求或显示旧结果', async ({ page }) => {
+  let catalogRequests = 0
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/v1/dishes') catalogRequests += 1
+  })
+  const response = await page.request.get('/api/v1/dishes?meal=DINNER&pageSize=6')
+  const { total } = (await response.json()).data
+  const lastPage = Math.ceil(total / 6)
+  await page.goto('/explore?meal=DINNER&page=999999')
+  await expect(page).toHaveURL(new RegExp(`page=${lastPage}$`))
+  await expect(page.getByText(/第 999999/)).toHaveCount(0)
+  const min = page.getByLabel('最低预算（元）')
+  const max = page.getByLabel('最高预算（元）')
+  await min.fill('20')
+  await min.blur()
+  await expect(page.getByRole('heading', { name: '校园菜品目录' })).toBeVisible()
+  await expect(page.locator('.dish-card')).not.toHaveCount(0)
+  const before = catalogRequests
+  await max.fill('10')
+  await max.blur()
+  await expect(page.getByRole('alert')).toHaveText('最低预算不能高于最高预算。')
+  await expect(page.locator('.result-count')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /带条件去抽签/ })).toHaveCount(0)
+  expect(catalogRequests).toBe(before)
 })

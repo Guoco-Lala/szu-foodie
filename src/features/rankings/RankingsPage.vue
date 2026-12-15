@@ -5,6 +5,7 @@ import { errorMessage } from '../../api/request'
 import { getRankings } from '../../api/rankings'
 import type { RankingItem } from '../../types/foodie'
 import { money } from '../presentation'
+import CafeteriaSelect from '../../components/CafeteriaSelect.vue'
 import StarChart from './StarChart.vue'
 import '../m01.css'
 
@@ -42,7 +43,7 @@ watch(
 </script>
 
 <template>
-  <main class="m01-page">
+  <div class="m01-page">
     <header class="m01-heading">
       <h1>美食榜</h1>
       <p>至少 5 位学生评分后入榜，每个榜单取前 10 道菜。</p>
@@ -50,10 +51,7 @@ watch(
     <div class="m01-rank-filter">
       <label
         >食堂
-        <select v-model="cafeteria">
-          <option value="">全部食堂</option>
-          <option v-for="name in cafeterias" :key="name">{{ name }}</option>
-        </select>
+        <CafeteriaSelect v-model="cafeteria" :options="cafeterias" placeholder="全部食堂" />
       </label>
     </div>
     <section v-if="isLoading || error || !items.length" class="m01-card">
@@ -94,5 +92,5 @@ watch(
         <StarChart :distribution="selected.distribution" />
       </section>
     </div>
-  </main>
+  </div>
 </template>

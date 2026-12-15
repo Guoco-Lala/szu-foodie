@@ -50,7 +50,7 @@ async function resubmit() {
 </script>
 
 <template>
-  <main class="m01-page">
+  <div class="m01-page">
     <h1>投稿重交测试</h1>
     <section class="m01-card">
       <p v-if="reason">{{ reason }}</p>
@@ -67,5 +67,5 @@ async function resubmit() {
         <button type="submit" :disabled="busy || !window.trim()">重交测试投稿</button>
       </form>
     </section>
-  </main>
+  </div>
 </template>

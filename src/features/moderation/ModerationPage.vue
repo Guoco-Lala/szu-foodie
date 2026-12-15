@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { getReviewDishes, reviewDish } from '../../api/moderation'
+import { useRoute } from 'vue-router'
+import { deleteManagedDish, getReviewDishes, reviewDish } from '../../api/moderation'
 import { ApiError, errorMessage } from '../../api/request'
 import {
   dishStatuses,
@@ -18,7 +19,11 @@ const statusLabels: Record<DishStatus, string> = {
   APPROVED: '已通过',
   REJECTED: '已驳回',
 }
-const status = ref<DishStatus>('PENDING')
+defineProps<{ reviewOnly?: boolean }>()
+const route = useRoute()
+const status = ref<DishStatus>(
+  dishStatuses.find((entry) => entry === route.query.status) ?? 'PENDING',
+)
 const pageNumber = ref(1)
 const applications = ref<Page<ReviewDish>>()
 const selectedId = ref<number>()
@@ -76,24 +81,55 @@ watch(
   { immediate: true },
 )
 
+function reviewDecision(
+  dish: ReviewDish,
+  decision: ReviewDecision['decision'],
+): ReviewDecision | undefined {
+  if (decision === 'REJECT') {
+    if (hasValidReason.value)
+      return { decision, version: dish.version, reason: reason.value.trim() }
+  } else if (window.confirm(`通过「${dish.name}」后将公开展示。确定通过？`)) {
+    return { decision, version: dish.version }
+  }
+}
+
 async function saveReview(decision: ReviewDecision['decision']) {
   const dish = selected.value
   if (!dish || isSaving.value || isLoading.value || hasConflict.value) return
-  if (decision === 'REJECT' && !hasValidReason.value) return
+  const body = reviewDecision(dish, decision)
+  if (!body) return
   isSaving.value = true
   reviewError.value = ''
   notice.value = ''
   try {
-    const body: ReviewDecision =
-      decision === 'APPROVE'
-        ? { decision, version: dish.version }
-        : { decision, version: dish.version, reason: reason.value.trim() }
     const result = await reviewDish(dish.id, body)
     notice.value = `「${result.name}」${statusLabels[result.status]}。`
     refresh.value += 1
   } catch (error) {
     reviewError.value = errorMessage(error)
     hasConflict.value = error instanceof ApiError && error.status === 409
+  } finally {
+    isSaving.value = false
+  }
+}
+
+async function removeSelected() {
+  const dish = selected.value
+  if (!dish || isSaving.value || hasConflict.value) return
+  const confirmed = window.confirm(
+    `永久删除「${dish.name}」？关联的评分、评论、点赞、收藏和抽签记录也会删除。`,
+  )
+  if (!confirmed) return
+  isSaving.value = true
+  reviewError.value = ''
+  notice.value = ''
+  try {
+    await deleteManagedDish(dish.id, dish.version)
+    notice.value = `已删除「${dish.name}」。`
+    refresh.value += 1
+  } catch (error) {
+    reviewError.value = errorMessage(error)
+    hasConflict.value = error instanceof ApiError && [404, 409].includes(error.status)
   } finally {
     isSaving.value = false
   }
@@ -106,10 +142,10 @@ function reload() {
 </script>
 
 <template>
-  <main class="m01-page">
+  <div class="m01-page">
     <header class="m01-heading">
       <h1>菜品审核</h1>
-      <p>核对投稿资料，决定是否公开展示。</p>
+      <p>审核学生投稿，或编辑和删除已有菜品。</p>
     </header>
     <div class="m01-actions m01-review-tabs" role="group" aria-label="审核状态">
       <button
@@ -225,9 +261,7 @@ function reload() {
             />
           </label>
           <small>{{ reasonLength }} / 500</small>
-          <p v-if="reviewError" role="alert" class="m01-error">{{ reviewError }}</p>
-          <button v-if="hasConflict" type="button" @click="reload">刷新审核资料</button>
-          <div v-else class="m01-actions">
+          <div v-if="!hasConflict" class="m01-actions">
             <button
               class="m01-primary"
               type="button"
@@ -239,7 +273,18 @@ function reload() {
             <button type="submit" :disabled="!hasValidReason || isSaving">驳回投稿</button>
           </div>
         </form>
+        <p v-if="reviewError" role="alert" class="m01-error">{{ reviewError }}</p>
+        <button v-if="hasConflict" type="button" @click="reload">刷新审核资料</button>
+        <div v-else-if="!reviewOnly" class="m01-actions moderation-tools">
+          <RouterLink
+            v-if="!isSaving"
+            class="button secondary small"
+            :to="`/admin/dishes/${selected.id}/edit`"
+            >编辑菜品</RouterLink
+          >
+          <button type="button" :disabled="isSaving" @click="removeSelected">删除菜品</button>
+        </div>
       </article>
     </div>
-  </main>
+  </div>
 </template>

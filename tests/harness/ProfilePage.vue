@@ -24,7 +24,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="m01-page">
+  <div class="m01-page">
     <header class="m01-heading"><h1>我的记录</h1></header>
     <div class="m01-stack">
       <section class="m01-card" aria-labelledby="profile-meals">
@@ -48,5 +48,5 @@ onMounted(async () => {
         <p v-else>尚无评分。</p>
       </section>
     </div>
-  </main>
+  </div>
 </template>

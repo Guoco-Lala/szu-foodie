@@ -28,6 +28,7 @@ const router = createRouter({
     {
       path: '/admin/reviews',
       component: () => import('../../src/features/moderation/ModerationPage.vue'),
+      props: { reviewOnly: true },
       meta: { role: 'ADMIN' },
     },
   ],

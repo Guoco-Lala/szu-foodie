@@ -68,3 +68,7 @@ M01 阶段任务归入 [PR #7](https://github.com/Guoco-Lala/szu-foodie/pull/7)�
 M02 实现与正式联调证据见 [2026-12-13 验收](../tests/evidence/M02/2026-12-13/README.md)，部署说明见[交接](../deploy/README.md)。M01 同伴复核待执行。
 
 2026-12-14 双人正式入口的执行结果见 [M01 集成复验](../tests/evidence/M01/2026-12-14-integration/README.md)。
+
+## 12 月 15 日测试整改
+
+T03、T05、T06、T07、T09 已按线上测试报告实现修复并完成本地复测，覆盖发现、投稿、互动、审核、菜品维护与演示数据。M02 同伴验证和 WorkBuddy 发布后复测待完成。[整改范围和复验命令](../tests/evidence/M01/2026-12-15-qa/README.md)

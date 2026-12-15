@@ -31,23 +31,25 @@ async function signOut() {
   <div class="app-shell">
     <header class="site-header">
       <div class="container nav-wrap">
-        <RouterLink class="brand" to="/" aria-label="深大食光首页">
+        <RouterLink class="brand" to="/">
           <span class="brand-mark">食</span>
           <span><strong>深大食光</strong><small>找到今天想吃的</small></span>
         </RouterLink>
         <button
           class="menu-button"
           type="button"
-          aria-label="打开菜单"
+          :aria-label="menuOpen ? '关闭菜单' : '打开菜单'"
+          :aria-expanded="menuOpen"
+          aria-controls="main-nav"
           @click="menuOpen = !menuOpen"
         >
           ☰
         </button>
-        <nav class="main-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
+        <nav id="main-nav" class="main-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
           <RouterLink to="/explore">发现菜品</RouterLink>
-          <RouterLink to="/today">今天吃什么</RouterLink>
+          <RouterLink v-if="session.role !== 'ADMIN'" to="/today">今天吃什么</RouterLink>
           <RouterLink to="/rankings">美食榜</RouterLink>
-          <RouterLink to="/publish">投稿</RouterLink>
+          <RouterLink v-if="session.role !== 'ADMIN'" to="/publish">投稿</RouterLink>
           <RouterLink v-if="session.isLoggedIn" to="/profile">个人中心</RouterLink>
           <RouterLink v-if="session.role === 'ADMIN'" to="/admin/reviews">菜品审核</RouterLink>
           <RouterLink v-if="!session.isLoggedIn" class="nav-login" to="/login"
@@ -74,12 +76,14 @@ async function signOut() {
         <div>
           <p class="footer-label">探索</p>
           <RouterLink to="/explore">菜品目录</RouterLink
-          ><RouterLink to="/today">随机一餐</RouterLink>
+          ><RouterLink v-if="session.role !== 'ADMIN'" to="/today">随机一餐</RouterLink>
         </div>
-        <div>
+        <div v-if="session.role !== 'ADMIN'">
           <p class="footer-label">参与</p>
           <RouterLink to="/publish">投稿新菜</RouterLink
-          ><RouterLink to="/profile/submissions">我的投稿</RouterLink>
+          ><RouterLink v-if="session.role === 'STUDENT'" to="/profile/submissions"
+            >我的投稿</RouterLink
+          >
         </div>
       </div>
       <div class="container footer-bottom">
