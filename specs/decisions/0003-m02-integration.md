@@ -17,3 +17,5 @@ main 初始只有规划，M02 建立初稿后发现 M01 的 `feature/m01-s1-draw
 ## 后果与验证
 
 模块所有权按成员清单保留，功能集成需要 M01 复核。所有演示菜品暂共用一张示例图。当前交付代码和部署文件，线上发布稍后处理。真实 HTTP 回归检查完整候选、图片私有权限、重复和版本重交，正式浏览器验证 F1–F4。结果见[证据](../../tests/evidence/M02/2026-12-13/README.md)。
+
+> 2026-12-15 补充：演示菜品不再共用一张示例图。`SEED_DEMO=true` / `REFRESH_DEMO_CATALOG=true` 时，`refreshDemoCatalog` 会把仍保持原始示例名称、介绍、版本和食堂的菜品分别绑定到 `public/images/demo/101.jpg`–`108.jpg`（复制到上传目录）；真实投稿和被编辑过的菜品不覆盖。实现见 `mock-server/demo.ts`，素材作者与许可见 `specs/reuse.md`；上文作为当时的决策记录保留。

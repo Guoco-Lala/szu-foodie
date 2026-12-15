@@ -13,7 +13,7 @@ const db = openDatabase(process.env.SQLITE_PATH ?? 'mock-server/data/foodie.sqli
 const uploadDirectory = resolve(process.env.UPLOAD_DIR ?? 'mock-server/uploads')
 const secure = process.env.COOKIE_SECURE === 'true'
 if (process.env.SEED_DEMO === 'true') await seedDemo(db, uploadDirectory, true)
-if (process.env.REFRESH_DEMO_CATALOG === 'true') refreshDemoCatalog(db)
+if (process.env.REFRESH_DEMO_CATALOG === 'true') refreshDemoCatalog(db, uploadDirectory)
 configureAdmin(db, process.env.ADMIN_PASSWORD, secure || process.env.NODE_ENV === 'production')
 const migrated = migrateDishCafeterias(db)
 if (migrated) console.log(`已统一 ${migrated} 道旧菜品的食堂名称。`)

@@ -9,10 +9,10 @@ import { migrateDishCafeterias } from '../../mock-server/cafeterias'
 import { configureAdmin } from '../../mock-server/auth'
 import { refreshDemoCatalog, seedDemo } from '../../mock-server/demo'
 
-async function setup() {
+async function setup(showcase = false) {
   const directory = await mkdtemp(join(tmpdir(), 'foodie-m02-'))
   const db = openDatabase()
-  await seedDemo(db, directory)
+  await seedDemo(db, directory, showcase)
   const server = createApp({ db, partnerRoutes: partnerRoutes(db, directory) }).listen(
     0,
     '127.0.0.1',
@@ -39,7 +39,7 @@ async function setup() {
     db.close()
     await rm(directory, { recursive: true, force: true })
   }
-  return { db, url, call, login, close }
+  return { db, url, call, login, close, directory }
 }
 
 it('U-C1 完整候选、预算端点、任一标签、分页与收藏隔离', async () => {
@@ -363,6 +363,62 @@ it('统一旧食堂名称，保留同名菜、门店和评价，旧筛选仍可�
       content: '保留测试评论',
     })
     expect(api.db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+  } finally {
+    await api.close()
+  }
+})
+
+it('U-C3 展示型演示种子为示例菜品绑定不同图片，旧库可补齐且不覆盖已编辑菜品', async () => {
+  const api = await setup(true)
+  try {
+    const response = await api.call('/dishes?pageSize=100')
+    const items: { id: number; imageId: number | null; imageUrl: string | null }[] = (
+      await response.json()
+    ).data.items
+    const demos = items.filter((dish) => [101, 102, 103, 104, 106, 107, 108].includes(dish.id))
+    expect(demos).toHaveLength(7)
+    expect(demos.every((dish) => typeof dish.imageId === 'number' && dish.imageUrl)).toBe(true)
+    expect(new Set(demos.map((dish) => dish.imageId)).size).toBe(7)
+    for (const dish of demos) {
+      const image = api.db
+        .prepare('SELECT storage_key FROM images WHERE id = ?')
+        .get(dish.imageId) as { storage_key: string }
+      const bytes = await readFile(join(api.directory, image.storage_key))
+      expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]))
+      const imageResponse = await api.call(String(dish.imageUrl).replace('/api/v1', ''))
+      expect(imageResponse.status).toBe(200)
+      expect(imageResponse.headers.get('content-type')).toContain('image/jpeg')
+    }
+
+    // 待审核示例菜的图片仍按权限控制：匿名 403，投稿人 200。
+    const pending = api.db.prepare('SELECT image_id FROM dishes WHERE id = 105').get() as {
+      image_id: number
+    }
+    expect(typeof pending.image_id).toBe('number')
+    expect((await api.call('/images/' + pending.image_id)).status).toBe(403)
+    const owner = await api.login('学生甲')
+    expect((await api.call('/images/' + pending.image_id, 'GET', undefined, owner)).status).toBe(
+      200,
+    )
+
+    // 已经迁移过但图片被清空的演示库：补齐绑定且不重复创建 images 行。
+    api.db
+      .prepare('UPDATE dishes SET image_id = NULL WHERE id IN (101,102,103,104,106,107,108)')
+      .run()
+    const before = api.db.prepare('SELECT COUNT(*) AS total FROM images').get()?.total
+    refreshDemoCatalog(api.db, api.directory)
+    const rebound = api.db
+      .prepare('SELECT image_id FROM dishes WHERE id IN (101,102,103,104,106,107,108) ORDER BY id')
+      .all() as { image_id: number | null }[]
+    expect(rebound.every((row) => typeof row.image_id === 'number')).toBe(true)
+    expect(api.db.prepare('SELECT COUNT(*) AS total FROM images').get()?.total).toBe(before)
+
+    // 已被编辑（版本大于 1）的演示菜品不覆盖。
+    api.db.prepare('UPDATE dishes SET version = 2, image_id = NULL WHERE id = 101').run()
+    refreshDemoCatalog(api.db, api.directory)
+    expect(api.db.prepare('SELECT image_id FROM dishes WHERE id = 101').get()).toEqual({
+      image_id: null,
+    })
   } finally {
     await api.close()
   }
