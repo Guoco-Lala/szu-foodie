@@ -5,6 +5,7 @@ import { getSubmission, submitDish, uploadImage, type DishDraft } from '../api/c
 import { editManagedDish, getManagedDish } from '../api/moderation'
 import { ApiError, errorMessage } from '../api/request'
 import CafeteriaSelect from '../components/CafeteriaSelect.vue'
+import { legacyDishLocation } from '../types/cafeterias'
 import type { DishStatus } from '../types/foodie'
 import EmptyState from '../components/EmptyState.vue'
 import { useSessionStore } from '../stores/session'
@@ -47,7 +48,10 @@ const loadError = ref('')
 const adminStatus = ref<DishStatus>()
 
 function restoreDraft(saved: SubmissionDraftState) {
-  draft.value = saved.draft
+  const { cafeteria, window } = saved.draft
+  draft.value = cafeteria
+    ? { ...saved.draft, ...legacyDishLocation(cafeteria, window) }
+    : saved.draft
   priceYuan.value = saved.priceYuan
   tagsText.value = saved.tagsText
   file.value = saved.file

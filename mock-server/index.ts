@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { partnerRoutes } from './partner'
 import { refreshDemoCatalog, seedDemo } from './demo'
 import { configureAdmin } from './auth'
+import { migrateDishCafeterias } from './cafeterias'
 
 const port = Number(process.env.PORT ?? 3001)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT 无效')
@@ -13,6 +14,8 @@ const secure = process.env.COOKIE_SECURE === 'true'
 if (process.env.SEED_DEMO === 'true') await seedDemo(db, uploadDirectory, true)
 if (process.env.REFRESH_DEMO_CATALOG === 'true') refreshDemoCatalog(db)
 configureAdmin(db, process.env.ADMIN_PASSWORD, secure || process.env.NODE_ENV === 'production')
+const migrated = migrateDishCafeterias(db)
+if (migrated) console.log(`已统一 ${migrated} 道旧菜品的食堂名称。`)
 const server = createApp({
   db,
   partnerRoutes: partnerRoutes(db, uploadDirectory, secure),

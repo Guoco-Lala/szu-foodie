@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { standardCafeteria } from '../src/types/cafeterias'
 import { dishSummary, rowNumber, type Database } from './database'
 import { badRequest, notFound, pagination, positiveId, send } from './http'
 import { readViewer, requireViewer } from './session'
@@ -8,7 +9,10 @@ import type { DishFilters, DishSummary, Meal } from '../src/types/foodie'
 const querySchema = z.object({
   q: z.string().max(100).optional(),
   campus: z.string().optional(),
-  cafeteria: z.string().optional(),
+  cafeteria: z
+    .string()
+    .transform((name) => standardCafeteria(name) ?? name)
+    .optional(),
   floor: z.string().optional(),
   minFen: z.coerce.number().int().nonnegative().safe().optional(),
   maxFen: z.coerce.number().int().nonnegative().safe().optional(),

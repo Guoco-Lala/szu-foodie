@@ -207,12 +207,9 @@ function reload() {
           <h2>{{ selected.name }}</h2>
           <span class="m01-tag">{{ statusLabels[selected.status] }}</span>
         </div>
-        <img
-          v-if="selected.imageUrl"
-          class="m01-review-photo"
-          :src="selected.imageUrl"
-          :alt="selected.name"
-        />
+        <div v-if="selected.imageUrl" class="m01-review-photo">
+          <img :src="selected.imageUrl" :alt="selected.name" />
+        </div>
         <p>{{ selected.description || '投稿未附菜品说明。' }}</p>
         <dl class="m01-review-info">
           <div>

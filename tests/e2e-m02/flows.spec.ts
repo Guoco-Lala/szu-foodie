@@ -57,6 +57,18 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await admin.goto('/admin/reviews')
   await login(admin, '管理员')
   await admin.getByRole('button').filter({ hasText: 'F2 滑蛋饭' }).click()
+  const photo = admin.locator('.m01-review-photo')
+  await expect(photo.getByRole('img', { name: 'F2 滑蛋饭' })).toBeVisible()
+  expect(
+    await photo.evaluate((frame) => {
+      const rect = frame.getBoundingClientRect()
+      return [
+        Math.abs(rect.width - rect.height) < 1,
+        getComputedStyle(frame).backgroundColor,
+        getComputedStyle(frame.querySelector('img')!).objectFit,
+      ]
+    }),
+  ).toEqual([true, 'rgb(255, 255, 255)', 'scale-down'])
   await admin.getByLabel('驳回原因').fill('请改为 90 号窗口')
   await admin.getByRole('button', { name: '驳回投稿', exact: true }).click()
   await expect(admin.getByRole('status').filter({ hasText: '已驳回' })).toBeVisible()

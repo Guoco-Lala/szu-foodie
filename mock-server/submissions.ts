@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { legacyDishLocation, standardCafeteria } from '../src/types/cafeterias'
 import { dishSummary, transaction, type Database, type Row } from './database'
 import { bodyRecord, conflict, forbidden, notFound, pagination, positiveId, send } from './http'
 import { requireViewer } from './session'
@@ -8,7 +9,7 @@ const text = z.string().trim().min(1).max(60)
 export const dishFieldsSchema = z.object({
   name: text,
   campus: text,
-  cafeteria: text,
+  cafeteria: text.refine((value) => standardCafeteria(value) !== undefined),
   floor: text,
   window: text,
   priceFen: z.number().int().nonnegative().max(1000000),
@@ -57,6 +58,12 @@ export function ensureUniqueDish(db: Database, input: z.infer<typeof dishFieldsS
     .get(input.campus, input.cafeteria, input.floor, input.window, input.name, id)
   if (duplicate) conflict('相同位置已有同名菜品，请核对菜名和窗口。')
 }
+export function standardizeDishLocation<T extends { cafeteria: string; window: string }>(
+  input: T,
+): T {
+  return { ...input, ...legacyDishLocation(input.cafeteria, input.window) }
+}
+
 export function replaceDishMeals(db: Database, id: number, mealSlots: readonly string[]) {
   db.prepare('DELETE FROM dish_meals WHERE dish_id = ?').run(id)
   for (const meal of new Set(mealSlots))
@@ -93,7 +100,7 @@ export function submissionRoutes(db: Database) {
   })
   router.post('/dishes', (req, res) => {
     const viewer = requireViewer(db, req, 'STUDENT')
-    const input = draftSchema.parse(bodyRecord(req))
+    const input = standardizeDishLocation(draftSchema.parse(bodyRecord(req)))
     const result = transaction(db, () => {
       validateRelations(db, input, viewer.id)
       const created = db
@@ -122,7 +129,7 @@ export function submissionRoutes(db: Database) {
   router.put('/dishes/:id', (req, res) => {
     const viewer = requireViewer(db, req, 'STUDENT')
     const id = positiveId(req.params.id, '菜品编号')
-    const input = draftSchema.parse(bodyRecord(req))
+    const input = standardizeDishLocation(draftSchema.parse(bodyRecord(req)))
     const result = transaction(db, () => {
       const current = db.prepare('SELECT * FROM dishes WHERE id = ?').get(id)
       if (!current) notFound('投稿不存在。')

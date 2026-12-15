@@ -1,3 +1,4 @@
+import { standardCafeteria } from '../types/cafeterias'
 import type { DishFilters, Meal } from '../types/foodie'
 import { candidatesSchema, mealChoiceSchema, todayMealsSchema } from './schemas'
 import { request } from './request'
@@ -27,10 +28,11 @@ function parsePrice(value: string | null): number | undefined {
 }
 
 export function readFilterQuery(query: URLSearchParams): DishFilters {
+  const cafeteria = query.get('cafeteria') || undefined
   return {
     q: query.get('q') ?? undefined,
     campus: query.get('campus') ?? undefined,
-    cafeteria: query.get('cafeteria') ?? undefined,
+    cafeteria: cafeteria ? (standardCafeteria(cafeteria) ?? cafeteria) : undefined,
     floor: query.get('floor') ?? undefined,
     minFen: parsePrice(query.get('minFen')),
     maxFen: parsePrice(query.get('maxFen')),

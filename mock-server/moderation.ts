@@ -14,7 +14,12 @@ import {
   textField,
 } from './http'
 import { requireViewer } from './session'
-import { dishFieldsSchema, ensureUniqueDish, replaceDishMeals } from './submissions'
+import {
+  dishFieldsSchema,
+  ensureUniqueDish,
+  replaceDishMeals,
+  standardizeDishLocation,
+} from './submissions'
 
 const reviewSelect =
   'SELECT d.*, u.nickname AS owner_nickname FROM dishes d JOIN users u ON u.id = d.owner_id'
@@ -171,7 +176,16 @@ export function moderationRoutes(db: Database, now: () => Date) {
   router.put('/admin/dishes/:id', (req, res) => {
     const viewer = requireViewer(db, req, 'ADMIN')
     const id = positiveId(req.params.id, '菜品编号')
-    send(res, editDish(db, id, viewer.id, editSchema.parse(bodyRecord(req)), now().toISOString()))
+    send(
+      res,
+      editDish(
+        db,
+        id,
+        viewer.id,
+        standardizeDishLocation(editSchema.parse(bodyRecord(req))),
+        now().toISOString(),
+      ),
+    )
   })
   router.delete('/admin/dishes/:id', (req, res) => {
     requireViewer(db, req, 'ADMIN')

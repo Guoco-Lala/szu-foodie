@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { standardCafeteria } from '../src/types/cafeterias'
 import type { RankingItem } from '../src/types/foodie'
 import { dishSummary, rowNumber, rowText, type Database } from './database'
 import { distribution, ratingColumns } from './feedback'
@@ -35,7 +36,10 @@ export function rankingRoutes(db: Database) {
       .prepare("SELECT DISTINCT cafeteria FROM dishes WHERE status = 'APPROVED' ORDER BY cafeteria")
       .all()
       .map((row) => rowText(row.cafeteria))
-    send(res, { items: topDishes(db, cafeteria), cafeterias })
+    send(res, {
+      items: topDishes(db, cafeteria ? (standardCafeteria(cafeteria) ?? cafeteria) : undefined),
+      cafeterias,
+    })
   })
   return router
 }
