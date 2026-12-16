@@ -21,7 +21,8 @@
     "dev:fixtures": "tsx tests/harness/server.ts",
     "build:m01": "vite build --config tests/harness/vite.config.ts",
     "test:e2e:m02": "playwright test --config playwright.m02.config.ts",
-    "dev:m02-test-api": "tsx tests/m02-server.ts"
+    "dev:m02-test-api": "tsx tests/m02-server.ts",
+    "seed:food": "tsx --env-file-if-exists=.env mock-server/seed-food.ts"
   },
   "dependencies": {
     "echarts": "^6.0.0",
