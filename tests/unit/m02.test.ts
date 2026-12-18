@@ -423,3 +423,56 @@ it('U-C3 展示型演示种子为示例菜品绑定不同图片，旧库可补�
     await api.close()
   }
 })
+
+it('A02 管理权限、统计、封禁时效与密码重置', async () => {
+  const { db, call, login, close } = await setup()
+  try {
+    const path = '/admin/accounts'
+    const admin = await login('管理员'),
+      student = await login('学生甲')
+    const list = () => call(path, 'GET', undefined, admin)
+    expect((await call(path)).status).toBe(401)
+    expect((await call(path, 'GET', undefined, student)).status).toBe(403)
+    const data = await (await list()).text()
+    expect(data).not.toContain('password_hash')
+    const accounts = JSON.parse(data).data as { id: number; nickname: string }[]
+    const id = accounts.find((a) => a.nickname === '学生甲')!.id
+    const aid = accounts.find((a) => a.nickname === '管理员')!.id
+    expect(accounts.find((a) => a.id === id)).toMatchObject(
+      db
+        .prepare(
+          "SELECT count(*) total,count(case when status='APPROVED' then 1 end) approved FROM dishes WHERE owner_id=?",
+        )
+        .get(id)!,
+    )
+    const post = (body: unknown, cookie = admin, uid = id) =>
+      call(path + '/' + uid, 'POST', body, cookie)
+    const ban = { action: 'ban', days: 1, reason: '测试理由' }
+    expect((await post(ban, student)).status).toBe(403)
+    expect((await post(ban, admin, aid)).status).toBe(403)
+    expect((await post({ ...ban, days: 0 })).status).toBe(400)
+    const attempt = (password = 'Foodie2026!') =>
+      call('/auth/login', 'POST', { nickname: '学生甲', password })
+    const before = Date.now()
+    expect((await post(ban)).status).toBe(200)
+    expect(
+      Number(db.prepare('SELECT until_ms FROM account_bans').get()?.until_ms),
+    ).toBeGreaterThanOrEqual(before + 86400000)
+    expect((await call('/me', 'GET', undefined, student)).status).toBe(401)
+    expect(await (await attempt()).text()).toContain('测试理由')
+    db.exec('UPDATE account_bans SET until_ms=1')
+    expect((await attempt()).status).toBe(200)
+    expect((await post({ action: 'ban', days: null })).status).toBe(200)
+    expect((await attempt()).status).toBe(403)
+    expect((await post({ action: 'unban' })).status).toBe(200)
+    const cookie = await login('学生甲')
+    const reset = { action: 'reset', password: 'example-only-123', adminPassword: 'wrongpass' }
+    expect((await post(reset)).status).toBe(403)
+    expect((await post({ ...reset, adminPassword: 'Foodie2026!' })).status).toBe(200)
+    expect((await call('/me', 'GET', undefined, cookie)).status).toBe(401)
+    expect((await attempt()).status).toBe(401)
+    expect((await attempt(reset.password)).status).toBe(200)
+  } finally {
+    await close()
+  }
+})

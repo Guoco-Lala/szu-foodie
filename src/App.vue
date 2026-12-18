@@ -52,6 +52,7 @@ async function signOut() {
           <RouterLink v-if="session.role !== 'ADMIN'" to="/publish">投稿</RouterLink>
           <RouterLink v-if="session.isLoggedIn" to="/profile">个人中心</RouterLink>
           <RouterLink v-if="session.role === 'ADMIN'" to="/admin/reviews">菜品审核</RouterLink>
+          <RouterLink v-if="session.role === 'ADMIN'" to="/admin/accounts">账号管理</RouterLink>
           <RouterLink v-if="!session.isLoggedIn" class="nav-login" to="/login"
             >登录 / 注册</RouterLink
           >

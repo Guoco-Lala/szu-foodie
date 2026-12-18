@@ -17,6 +17,11 @@ export function openDatabase(path = ':memory:') {
       role TEXT NOT NULL CHECK (role IN ('STUDENT', 'ADMIN')),
       password_hash TEXT
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS account_bans (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      until_ms INTEGER NOT NULL CHECK (until_ms >= 0),
+      reason TEXT NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

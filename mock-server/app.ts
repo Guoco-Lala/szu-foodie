@@ -1,3 +1,4 @@
+import { accountRoutes } from './accounts'
 import express, { type Router } from 'express'
 import type { Database } from './database'
 import { errorHandler, notFound, send } from './http'
@@ -27,6 +28,7 @@ export function createApp({
     next()
   })
   app.get('/api/v1/health', (_req, res) => send(res, { status: 'ok' }))
+  app.use('/api/v1/admin/accounts', accountRoutes(db))
   if (partnerRoutes) app.use('/api/v1', partnerRoutes)
   app.use('/api/v1', mealRoutes(db, now))
   app.use('/api/v1', feedbackRoutes(db, now))
