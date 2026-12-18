@@ -12,6 +12,11 @@ const RankingsPage = () => import('./features/rankings/RankingsPage.vue')
 const ForbiddenView = () => import('./views/ForbiddenView.vue')
 
 export const routes: RouteRecordRaw[] = [
+  {
+    path: '/admin/accounts',
+    component: () => import('./views/AccountsView.vue'),
+    meta: { requiresAuth: true, role: 'ADMIN' },
+  },
   { path: '/', component: HomeView },
   { path: '/explore', component: ExploreView },
   { path: '/dishes/:id', component: DishDetailView },

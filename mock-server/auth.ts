@@ -16,7 +16,7 @@ export function hashPassword(password: string) {
   return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`
 }
 
-function verifyPassword(password: string, encoded: unknown) {
+export function verifyPassword(password: string, encoded: unknown) {
   if (typeof encoded !== 'string') return false
   const [salt, hash] = encoded.split(':')
   if (!salt || !hash || !/^[a-f0-9]{128}$/.test(hash)) return false
@@ -113,6 +113,7 @@ export function authRoutes(db: Database, secure: boolean) {
       throw new HttpError(401, 'INVALID_CREDENTIALS', '昵称或密码错误。')
     }
     throttle.clear(input.nickname)
+    checkBan(db, rowNumber(row.id))
     revokeSession(db, req, res, secure)
     createSession(db, res, rowNumber(row.id), secure)
     send(res, requireViewerById(db, rowNumber(row.id)))
@@ -129,4 +130,21 @@ export function authRoutes(db: Database, secure: boolean) {
 
 function requireViewerById(db: Database, id: number) {
   return db.prepare('SELECT id, nickname, role FROM users WHERE id = ?').get(id)
+}
+
+function checkBan(db: Database, id: number) {
+  const ban = db
+    .prepare('SELECT * FROM account_bans WHERE user_id=? AND (until_ms=0 OR until_ms>?)')
+    .get(id, Date.now())
+  if (!ban) return
+  const time = ban.until_ms
+    ? '封禁至' +
+      new Date(rowNumber(ban.until_ms)).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) +
+      '（北京时间）'
+    : '永久封禁'
+  throw new HttpError(
+    403,
+    'ACCOUNT_BANNED',
+    '账号已' + time + '。' + (ban.reason ? '理由：' + ban.reason : ''),
+  )
 }

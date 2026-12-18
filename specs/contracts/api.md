@@ -53,3 +53,7 @@
 匿名访问 `GET /me?optional=true` 返回 `data: null`，用于客户端启动恢复会话。`GET /me` 及其他受保护接口的 401 语义照旧。同一昵称一分钟时间窗口内连续失败五次后返回 429，响应附带 `Retry-After`。登录节流依据 [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#login-throttling)。
 
 榜单接口的 `demoItems` 仅包含明确标注的演示评分，不写入同学的评分记录。接口中 `items`、详情评价、个人评价和真实评分门槛仍依据实际学生提交数据。
+
+### A02 账号管理（仅 ADMIN）
+
+GET `/admin/accounts` 返回账号数组，含 id、nickname、role、hasPassword（0/1）、total、approved、untilMs（空为正常，0 为永久，否则为截止毫秒时间戳）、reason。统计现存投稿。POST `/admin/accounts/:id` 仅操作学生，示例 `{"action":"ban","days":7,"reason":"重复投稿"}`，days 为 1–3650 整数或 null（永久），理由选填，最多 200 字，会展示给本人。解封传 `{"action":"unban"}`，重置传 action=reset、adminPassword 和 password（12–128 字符），成功返回 null。封禁和重置撤销全部会话。被封账号正确验证密码后返回 403 ACCOUNT_BANNED。
