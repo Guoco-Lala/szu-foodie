@@ -102,11 +102,22 @@ function addRatingRoutes(router: ReturnType<typeof Router>, db: Database, now: (
     send(res, summary)
   })
 
+  const ratingSource =
+    "FROM ratings r JOIN dishes d ON d.id = r.dish_id WHERE r.user_id = ? AND d.status = 'APPROVED'"
+  router.get('/me/profile-counts', (req, res) => {
+    const viewer = requireViewer(db, req, 'STUDENT')
+    const counts = db
+      .prepare(
+        `SELECT (SELECT COUNT(*) FROM dishes WHERE owner_id=?) AS submissions,
+      (SELECT COUNT(*) ${ratingSource}) AS ratings`,
+      )
+      .get(viewer.id, viewer.id)
+    send(res, counts)
+  })
   router.get('/me/ratings', (req, res) => {
     const viewer = requireViewer(db, req, 'STUDENT')
     const { page, pageSize, offset } = pagination(req)
-    const from =
-      "FROM ratings r JOIN dishes d ON d.id = r.dish_id WHERE r.user_id = ? AND d.status = 'APPROVED'"
+    const from = ratingSource
     const result = db.prepare(`SELECT COUNT(*) AS total ${from}`).get(viewer.id)
     const rows = db
       .prepare(

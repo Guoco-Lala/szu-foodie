@@ -1,5 +1,4 @@
-import { dishSummary, rowText, transaction, type Database } from './database'
-import type { RankingItem, Star } from '../src/types/foodie'
+import { transaction, type Database } from './database'
 
 const sourcePrefix = '资料来源：微信公众号「深大考试君」《深大美食红黑榜》'
 const notes = [
@@ -59,15 +58,6 @@ const notes = [
   ],
 ] as const
 
-// Each row contains five independent example scores for the public chart.
-const demoScores = new Map<string, readonly Star[]>([
-  ['烧鸭饭', [5, 4, 4, 4, 5]],
-  ['炒刀削牛肉面', [5, 4, 5, 4, 4]],
-  ['鸡肉石锅拌饭', [5, 5, 4, 5, 4]],
-  ['咖喱蛋包饭', [5, 4, 5, 5, 5]],
-  ['水煮肉片', [4, 5, 4, 4, 4]],
-])
-
 export function syncSourceComments(db: Database, timestamp: string) {
   return transaction(db, () => {
     const add = db.prepare(`
@@ -88,29 +78,4 @@ export function syncSourceComments(db: Database, timestamp: string) {
     }
     return added
   })
-}
-
-export function demoRankings(db: Database, cafeteria?: string): RankingItem[] {
-  const approved = db
-    .prepare(
-      `
-    SELECT * FROM dishes WHERE status = 'APPROVED' AND description LIKE ?
-      AND (? IS NULL OR cafeteria = ?) ORDER BY id
-  `,
-    )
-    .all(`${sourcePrefix}%`, cafeteria ?? null, cafeteria ?? null)
-  const results: RankingItem[] = []
-  for (const row of approved) {
-    const scores = demoScores.get(rowText(row.name))
-    if (!scores) continue
-    const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
-    for (const score of scores) distribution[score] += 1
-    results.push({
-      ...dishSummary(db, row),
-      count: scores.length,
-      average: scores.reduce<number>((sum, score) => sum + score, 0) / scores.length,
-      distribution,
-    })
-  }
-  return results.sort((a, b) => b.average - a.average || a.id - b.id).slice(0, 10)
 }

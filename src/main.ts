@@ -10,7 +10,11 @@ import './styles.css'
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    if (to.path === '/profile' && from.path === to.path) return false
+    return { top: 0 }
+  },
 })
 
 const app = createApp(App)

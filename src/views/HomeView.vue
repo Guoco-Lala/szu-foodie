@@ -28,8 +28,10 @@ onMounted(load)
     <section class="home-hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <h1>今天，想吃点<br /><em>什么？</em></h1>
-          <p class="hero-intro">从校园里的每一道认真做好的菜开始，找到属于你的下一餐。</p>
+          <h1>把“吃什么”<br /><em>变成一件小事。</em></h1>
+          <p class="hero-intro">
+            筛选预算和口味，浏览同学们真实发现的校园菜品。收藏喜欢的味道，也可以把你私藏的窗口分享给更多人。
+          </p>
           <div class="hero-actions">
             <RouterLink class="button primary" to="/explore">开始探索 <span>↗</span></RouterLink
             ><RouterLink v-if="session.role !== 'ADMIN'" class="quiet-link" to="/today"
@@ -40,16 +42,6 @@ onMounted(load)
         <div class="hero-art">
           <div class="hero-photo"><img src="/images/food.jpg" alt="校园餐桌上的丰盛菜品" /></div>
         </div>
-      </div>
-    </section>
-    <section class="section intro-section">
-      <div class="container intro-row">
-        <div>
-          <h2>把“吃什么”<br />变成一件小事。</h2>
-        </div>
-        <p class="intro-text">
-          筛选预算和口味，浏览同学们真实发现的校园菜品。收藏喜欢的味道，也可以把你私藏的窗口分享给更多人。
-        </p>
       </div>
     </section>
     <section class="section featured-section">
@@ -71,7 +63,8 @@ onMounted(load)
     <section v-if="session.role !== 'ADMIN'" class="cta-band">
       <div class="container cta-inner">
         <div>
-          <h2>发现了一道好菜？<br /><em>投稿告诉大家。</em></h2>
+          <h2>发现了一道好菜？</h2>
+          <p>把你的校园美食分享给大家。</p>
         </div>
         <RouterLink class="button light" to="/publish">投稿新菜 <span>↗</span></RouterLink>
       </div>

@@ -51,8 +51,12 @@ export function getFavorites() {
 export function setFavorite(id: number, favorite: boolean) {
   return request(`/me/favorites/${id}`, z.null(), { method: favorite ? 'PUT' : 'DELETE' })
 }
-export function getSubmissions(page = 1, signal?: AbortSignal) {
-  return request(`/me/submissions?page=${page}`, pageSchema(submissionSchema), { signal })
+export function getSubmissions(page = 1, signal?: AbortSignal, status?: Submission['status']) {
+  return request(
+    `/me/submissions?page=${page}${status ? '&status=' + status : ''}`,
+    pageSchema(submissionSchema),
+    { signal },
+  )
 }
 export function getSubmission(id: number) {
   return request(`/me/submissions/${id}`, submissionSchema)

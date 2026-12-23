@@ -27,7 +27,6 @@ npm start
 | `SEED_DEMO` | 为 `true` 时初始化空数据库，并补齐仍为原始示例的菜品数据与图片 |
 | `ADMIN_PASSWORD` | 创建或更新管理员账号的独立密码，12–128 字符，由部署环境保管 |
 | `REFRESH_DEMO_CATALOG` | 设为 `true` 时在已有演示库补齐原始示例及图片，无需开启空库初始化 |
-| `SHOW_RANKING_DEMO` | 默认开启红黑榜导入菜品的独立演示榜。设置为 `false` 可隐藏演示分数 |
 | `API_PORT` | Vite 开发代理的目标端口，默认 `3001` |
 
 ## Docker Compose

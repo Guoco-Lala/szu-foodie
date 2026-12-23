@@ -8,7 +8,7 @@
 | GET /dishes、GET /dishes/cafeterias、GET /dishes/{id} | 公开 | 仅已通过，食堂接口返回已公开菜品的不同食堂名。筛选见抽签契约，越界时返回最后一页，空结果返回第 1 页 | M02 |
 | POST /images | 学生 | 表单上传图片，返回本人可绑定的 imageId，待审图片只允许本人和审核员访问 | M02 |
 | POST /dishes、PUT /dishes/{id} | 学生 | 新增或原作者修订被驳回项，返回 id、status，保留原 id | M02 |
-| GET /me/submissions | 学生 | 本人所有状态，含 reason 和原始投稿字段 | M02 |
+| GET /me/submissions | 学生 | 可按 status 筛选本人投稿，默认所有状态，含 reason 和原始投稿字段 | M02 |
 | GET /me/favorites、PUT 或 DELETE /me/favorites/{id} | 学生 | 收藏列表和幂等增删，id 为菜品编号 | M02 |
 | GET /dishes/candidates | 学生 | 同一条件下全量匹配的去重摘要，固定路径优先于动态 id | M02 |
 | GET、PUT /me/choice/today | 学生 | 读取或更新今天的统一选餐记录，见[抽签详情](meal-draw.md) | M01 |
@@ -17,7 +17,7 @@
 | PUT /dishes/{id}/rating、GET /me/ratings | 学生 | 提交整数 score，返回 myScore、average、count、distribution；本人评价按时间分页 | M01 |
 | PUT 或 DELETE /dishes/{id}/like | 学生 | 幂等设置，返回 liked、likeCount | M01 |
 | GET 或 POST /dishes/{id}/comments、DELETE /dishes/{id}/comments/{commentId} | 已公开菜品可读，写入需学生身份 | content 去空白后 1–500 字符，按时间和 id 倒序分页，仅作者可删除 | M01 |
-| GET /rankings | 公开 | 食堂可选，真实评分至少五人，返回 items、demoItems 和 cafeterias，前十条目含人数、均分、各星数量 | M01 |
+| GET /rankings | 公开 | 食堂可选，真实评分至少五人，返回 items 和 cafeterias，全部达标条目含人数、均分和各星数量 | M01 |
 | GET /admin/dishes、POST /admin/dishes/{id}/review | 管理员 | 按 status 查询。提交 decision 为 APPROVE 或 REJECT，驳回必填 reason（1–500 字符），附申请 version | M01 |
 | GET、PUT 或 DELETE /admin/dishes/{id} | 管理员 | 读取完整菜品、编辑或删除，更新和删除必须提交当前 version，冲突返回 409 | M01 |
 
@@ -52,7 +52,9 @@
 
 匿名访问 `GET /me?optional=true` 返回 `data: null`，用于客户端启动恢复会话。`GET /me` 及其他受保护接口的 401 语义照旧。同一昵称一分钟时间窗口内连续失败五次后返回 429，响应附带 `Retry-After`。登录节流依据 [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#login-throttling)。
 
-榜单接口的 `demoItems` 仅包含明确标注的演示评分，不写入同学的评分记录。接口中 `items`、详情评价、个人评价和真实评分门槛仍依据实际学生提交数据。
+综合榜只统计评分记录，桌面两列显示最多十项，手机单列最多五项，可滚动查看后续名次。
+
+学生登录后可请求 `GET /me/profile-counts`，返回本人投稿总数 submissions 和已公开菜品的评价总数 ratings。
 
 ### A02 账号管理（仅 ADMIN）
 

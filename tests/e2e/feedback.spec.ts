@@ -47,8 +47,10 @@ test('F3 第五人上榜、改分、评论失败重试与个人评分同步', as
 
   await page.getByRole('link', { name: '美食榜' }).click()
   await expect(page.getByRole('main').getByText('4.2')).toBeVisible()
+  await page.locator('.m01-rank-score').click()
   await expect(page.getByRole('heading', { name: '番茄鸡蛋面 · 星级分布' })).toBeVisible()
   await expect(page.locator('.m01-star-counts').getByText('2 人')).toHaveCount(2)
+  await page.getByRole('button', { name: '关闭' }).click()
   await page.getByRole('combobox', { name: '食堂' }).selectOption('示例二食堂')
   await expect(page.getByText('当前没有达到五人评分门槛的菜品。')).toBeVisible()
   await page.getByRole('combobox', { name: '食堂' }).selectOption('示例一食堂')
@@ -71,6 +73,7 @@ test('F3 第五人上榜、改分、评论失败重试与个人评分同步', as
   await page.reload()
   await expect(page.getByRole('main').getByText('3.4')).toBeVisible()
   await expect(page.getByText('5 人评分')).toBeVisible()
+  await page.locator('.m01-rank-score').click()
   await expect(page.locator('.m01-star-counts').getByText('1 人')).toHaveCount(3)
   await page.screenshot({ path: info.outputPath('F3-改分与星级分布.png'), fullPage: true })
 })

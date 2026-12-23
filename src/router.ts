@@ -4,7 +4,7 @@ const ExploreView = () => import('./views/ExploreView.vue')
 const DishDetailView = () => import('./views/DishDetailView.vue')
 const LoginView = () => import('./views/LoginView.vue')
 const ProfileView = () => import('./views/ProfileView.vue')
-const SubmissionsView = () => import('./views/SubmissionsView.vue')
+
 const PublishView = () => import('./views/PublishView.vue')
 const TodayView = () => import('./views/TodayView.vue')
 const ModerationPage = () => import('./features/moderation/ModerationPage.vue')
@@ -24,7 +24,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/profile', component: ProfileView, meta: { requiresAuth: true } },
   {
     path: '/profile/submissions',
-    component: SubmissionsView,
+    redirect: '/profile#submissions',
     meta: { requiresAuth: true, role: 'STUDENT' },
   },
   { path: '/publish', component: PublishView, meta: { requiresAuth: true, role: 'STUDENT' } },

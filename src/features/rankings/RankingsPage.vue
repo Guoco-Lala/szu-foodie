@@ -10,7 +10,7 @@ import '../m01.css'
 const cafeteria = ref('')
 const cafeterias = ref<string[]>([])
 const items = ref<RankingItem[]>([])
-const demoItems = ref<RankingItem[]>([])
+
 const refresh = ref(0)
 const error = ref('')
 const isLoading = ref(true)
@@ -28,7 +28,6 @@ watch(
       if (signal.aborted) return
       items.value = data.items
       cafeterias.value = data.cafeterias
-      demoItems.value = data.demoItems
     } catch (cause) {
       if (!signal.aborted) error.value = errorMessage(cause)
     } finally {
@@ -40,10 +39,10 @@ watch(
 </script>
 
 <template>
-  <div class="m01-page">
+  <div class="m01-page ranking-page">
     <header class="m01-heading">
       <h1>美食榜</h1>
-      <p>至少 5 位学生评分后入榜，每个榜单取前 10 道菜。</p>
+      <p>至少 5 位学生评分后入榜，点击评分查看星级分布。</p>
     </header>
     <div class="m01-rank-filter">
       <label
@@ -59,17 +58,6 @@ watch(
       </div>
       <p v-else>当前没有达到五人评分门槛的菜品。</p>
     </section>
-    <RankingBoard v-else :items="items" :title="cafeteria || '综合榜'" />
-    <section
-      v-if="!isLoading && !error && demoItems.length"
-      class="m01-demo-rankings"
-      aria-labelledby="demo-rankings-title"
-    >
-      <header class="m01-heading">
-        <h2 id="demo-rankings-title">演示榜单</h2>
-        <p>示例星级用于展示榜单功能。真实评分在上方独立统计。</p>
-      </header>
-      <RankingBoard :items="demoItems" :title="cafeteria || '演示排行'" demo />
-    </section>
+    <RankingBoard v-else :items="items" />
   </div>
 </template>
