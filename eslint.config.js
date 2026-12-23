@@ -23,6 +23,7 @@ export default tseslint.config(
         HTMLElement: 'readonly',
         HTMLButtonElement: 'readonly',
         ResizeObserver: 'readonly',
+        IntersectionObserver: 'readonly',
       },
     },
   },

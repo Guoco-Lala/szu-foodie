@@ -96,15 +96,6 @@ watch(
           <h2>按你的口味找</h2>
           <button class="clear-button" type="button" @click="filters = {}">清除</button>
         </div>
-        <label class="catalog-sort"
-          >排序
-          <select v-model="sort" aria-label="排序">
-            <option value="default">默认顺序</option>
-            <option value="priceAsc">价格从低到高</option>
-            <option value="priceDesc">价格从高到低</option>
-            <option value="newest">最新收录</option>
-          </select>
-        </label>
         <FilterPanel v-model="filters" :show-favorites="session.role === 'STUDENT'" />
       </aside>
       <div class="results-area">
@@ -113,6 +104,15 @@ watch(
             <p v-if="data" class="result-count">{{ data.total }} 道菜品</p>
             <h2>校园菜品目录</h2>
           </div>
+          <label class="catalog-sort"
+            >排序
+            <select v-model="sort" aria-label="排序">
+              <option value="default">默认顺序</option>
+              <option value="priceAsc">价格从低到高</option>
+              <option value="priceDesc">价格从高到低</option>
+              <option value="newest">最新收录</option>
+            </select>
+          </label>
           <RouterLink
             v-if="!rangeError && session.role !== 'ADMIN'"
             class="button primary small"

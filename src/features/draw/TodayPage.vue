@@ -54,10 +54,17 @@ function context(dish: DishSummary) {
   return [dish.cafeteria, dish.floor, dish.window].join(' · ')
 }
 
+const quickDraw = ref(false)
+function switchPool(favoritesOnly: boolean) {
+  if (Boolean(filters.value.favoritesOnly) !== favoritesOnly)
+    filters.value = { ...filters.value, favoritesOnly }
+}
 async function startDraw() {
+  quickDraw.value = Boolean(result.value)
   nextDish()
   await nextTick()
-  resultPanel.value?.focus()
+  resultPanel.value?.focus({ preventScroll: true })
+  resultPanel.value?.scrollIntoView({ block: 'center' })
 }
 
 async function restartDraw() {
@@ -87,6 +94,24 @@ const matchedFilters = computed(() => {
 
     <div class="m01-draw-grid">
       <aside class="m01-card m01-filter">
+        <div class="meal-pool" role="group" aria-label="抽签池">
+          <button
+            type="button"
+            :disabled="isSaving"
+            :aria-pressed="!filters.favoritesOnly"
+            @click="switchPool(false)"
+          >
+            全部菜品
+          </button>
+          <button
+            type="button"
+            :disabled="isSaving"
+            :aria-pressed="!!filters.favoritesOnly"
+            @click="switchPool(true)"
+          >
+            我的收藏
+          </button>
+        </div>
         <details open>
           <summary>菜品偏好</summary>
           <fieldset :disabled="isSaving">
@@ -96,7 +121,7 @@ const matchedFilters = computed(() => {
               :model-value="filters"
               :update="(value: DishFilters) => (filters = value)"
             >
-              <DrawFilters show-favorites v-model="filters" />
+              <DrawFilters v-model="filters" />
             </slot>
           </fieldset>
         </details>
@@ -116,7 +141,10 @@ const matchedFilters = computed(() => {
             <p class="m01-error" role="alert">{{ queryError }}</p>
             <button type="button" @click="refreshQuery += 1">重试候选查询</button>
           </div>
-          <p v-else-if="!candidates.length">当前没有符合条件的菜品。试着调整预算或口味。</p>
+          <template v-else-if="!candidates.length">
+            <p>当前没有符合条件的菜品。试着调整预算或口味。</p>
+            <RouterLink v-if="filters.favoritesOnly" to="/explore">去发现菜品 →</RouterLink>
+          </template>
           <template v-else>
             <ul class="m01-candidates">
               <li v-for="dish in candidates" :key="dish.id">
@@ -159,12 +187,20 @@ const matchedFilters = computed(() => {
 
         <section
           v-if="result"
+          :key="result.id"
+          :class="{ quick: quickDraw }"
           ref="resultPanel"
           tabindex="-1"
           class="m01-card m01-result"
           aria-labelledby="result-label"
         >
           <div class="m01-section-title">
+            <div class="cloche" aria-hidden="true">
+              <div class="plate">
+                <i></i><i></i><i></i>
+                <div class="lid"></div>
+              </div>
+            </div>
             <h2 id="result-label">抽签结果</h2>
           </div>
           <DishPhoto
@@ -216,7 +252,7 @@ const matchedFilters = computed(() => {
               v-if="round.remaining.length"
               type="button"
               :disabled="isSaving"
-              @click="nextDish"
+              @click="startDraw"
             >
               换一道
             </button>

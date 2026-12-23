@@ -23,7 +23,7 @@ function rememberScope(filters: DishFilters) {
     @scope-change="rememberScope"
     ><template #filters="{ modelValue, update }"
       ><FilterPanel
-        show-favorites
+        :show-favorites="false"
         :model-value="modelValue"
         @update:model-value="update" /></template
   ></TodayPage>

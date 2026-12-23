@@ -15,6 +15,7 @@ const ratings = ref<MyRating[]>([])
 const ratingPage = ref(1)
 const ratingTotal = ref(0)
 const ratingPageSize = ref(20)
+const submissionTotal = ref(0)
 const submissions = ref<Submission[]>([])
 const error = ref('')
 const isLoading = ref(true)
@@ -38,6 +39,7 @@ async function load() {
       loadRatings(),
       getSubmissions(),
     ])
+    submissionTotal.value = result[3].total
     submissions.value = result[3].items
   } catch (cause) {
     error.value = errorMessage(cause)
@@ -67,6 +69,21 @@ onMounted(load)
         <RouterLink v-if="session.role === 'STUDENT'" class="button light small" to="/publish"
           >投稿一道菜 <span>↗</span></RouterLink
         ><RouterLink v-else class="button light" to="/admin/reviews">进入审核台</RouterLink>
+        <div class="profile-stats" v-if="session.role === 'STUDENT' && !isLoading && !error">
+          <span
+            ><b>{{ catalog.favorites.length }}</b
+            >我的收藏</span
+          ><span
+            ><b>{{ submissionTotal }}</b
+            >我的投稿</span
+          ><span
+            ><b>{{ ratingTotal }}</b
+            >我的评价</span
+          ><span
+            ><b>{{ records.today?.choice ? 1 : 0 }}</b
+            >今日餐单</span
+          >
+        </div>
       </div>
     </section>
     <section v-if="session.role === 'STUDENT'" class="section container profile-content">
