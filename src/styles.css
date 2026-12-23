@@ -245,14 +245,6 @@ em {
   height: 100%;
   object-fit: cover;
 }
-.hero-art:after {
-  content: '';
-  position: absolute;
-  inset: 8% 0 0 36%;
-  border: 1px solid rgba(25, 118, 210, 0.24);
-  transform: rotate(6deg);
-  pointer-events: none;
-}
 .hero-sticker {
   position: absolute;
   z-index: 1;
@@ -439,6 +431,9 @@ em {
 .page-shell {
   background: var(--sand);
   min-height: 70vh;
+}
+main.page-shell {
+  --color-surface: var(--paper);
 }
 .page-hero {
   padding: 75px 0 65px;
@@ -1817,8 +1812,5 @@ button:disabled {
   }
   .hero-photo {
     inset: 0;
-  }
-  .hero-art:after {
-    display: none;
   }
 }

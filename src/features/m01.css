@@ -203,7 +203,6 @@
   margin-left: 0.35rem;
 }
 .m01-result {
-  background: var(--m01-surface);
   border-color: var(--m01-brand);
 }
 .m01-result-photo {
@@ -333,11 +332,10 @@
 
 .ranking-page .board {
   padding: 0;
-  background: white;
 }
 .board > .m01-section-title {
   padding: 16px 20px;
-  background: #eaf5ef;
+  border-bottom: 1px solid var(--m01-line);
   color: #146657;
 }
 .m01-rank-list {

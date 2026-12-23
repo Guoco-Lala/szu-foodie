@@ -110,7 +110,7 @@ async function signOut() {
       </div>
     </header>
     <p v-if="logoutError" class="container form-error" role="alert">{{ logoutError }}</p>
-    <main>
+    <main :class="{ 'page-shell': route.path === '/today' || route.path === '/rankings' }">
       <RouterView v-slot="{ Component }">
         <component :is="Component" :key="route.path === '/publish' ? route.fullPath : route.path" />
       </RouterView>
