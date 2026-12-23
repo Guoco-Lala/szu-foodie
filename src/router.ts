@@ -21,7 +21,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/explore', component: ExploreView },
   { path: '/dishes/:id', component: DishDetailView },
   { path: '/login', component: LoginView },
-  { path: '/profile', component: ProfileView, meta: { requiresAuth: true } },
+  { path: '/profile', component: ProfileView, meta: { requiresAuth: true, role: 'STUDENT' } },
   {
     path: '/profile/submissions',
     redirect: '/profile#submissions',

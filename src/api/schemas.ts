@@ -75,5 +75,6 @@ export const reviewDishSchema = dishSchema.extend({
   version: id,
   reason: z.string().nullable(),
   reviewerId: id.nullable(),
+  submittedAt: dateTime.nullable(),
   updatedAt: dateTime,
 })

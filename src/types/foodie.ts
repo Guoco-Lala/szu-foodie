@@ -109,6 +109,7 @@ export interface ReviewDish extends DishSummary {
   version: number
   reason: string | null
   reviewerId: number | null
+  submittedAt: string | null
   updatedAt: string
 }
 

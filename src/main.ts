@@ -30,6 +30,7 @@ setUnauthorizedHandler(() => {
 router.beforeEach((to) => {
   if (to.meta.requiresAuth && !session.isLoggedIn)
     return { path: '/login', query: { next: to.fullPath } }
+  if (to.path === '/profile' && session.role === 'ADMIN') return '/admin/reviews'
   if (to.meta.role && session.role !== to.meta.role) return { path: '/forbidden' }
 })
 async function start() {

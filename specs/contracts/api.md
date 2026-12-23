@@ -18,7 +18,7 @@
 | PUT 或 DELETE /dishes/{id}/like | 学生 | 幂等设置，返回 liked、likeCount | M01 |
 | GET 或 POST /dishes/{id}/comments、DELETE /dishes/{id}/comments/{commentId} | 已公开菜品可读，写入需学生身份 | content 去空白后 1–500 字符，按时间和 id 倒序分页，仅作者可删除 | M01 |
 | GET /rankings | 公开 | 食堂可选，真实评分至少五人，返回 items 和 cafeterias，全部达标条目含人数、均分和各星数量 | M01 |
-| GET /admin/dishes、POST /admin/dishes/{id}/review | 管理员 | 按 status 查询。提交 decision 为 APPROVE 或 REJECT，驳回必填 reason（1–500 字符），附申请 version | M01 |
+| GET /admin/dishes、POST /admin/dishes/{id}/review | 管理员 | 按 status 查询。审核记录含 ownerNickname 与 submittedAt（最近一次学生投稿时间，历史缺失为 null，管理员操作不改写）。提交 decision 为 APPROVE 或 REJECT，驳回必填 reason（1–500 字符），附申请 version | M01 |
 | GET、PUT 或 DELETE /admin/dishes/{id} | 管理员 | 读取完整菜品、编辑或删除，更新和删除必须提交当前 version，冲突返回 409 | M01 |
 
 ## 异常和同步

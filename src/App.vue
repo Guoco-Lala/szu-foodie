@@ -57,7 +57,11 @@ async function signOut() {
               <path d="M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM7 12h10M12 7v10" /></svg
             ><span>投稿</span></RouterLink
           >
-          <RouterLink v-if="session.isLoggedIn" to="/profile" title="个人中心" aria-label="个人中心"
+          <RouterLink
+            v-if="session.role === 'STUDENT'"
+            to="/profile"
+            title="个人中心"
+            aria-label="个人中心"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 19q7-9 14 0"
@@ -110,7 +114,7 @@ async function signOut() {
       </div>
     </header>
     <p v-if="logoutError" class="container form-error" role="alert">{{ logoutError }}</p>
-    <main :class="{ 'page-shell': route.path === '/today' || route.path === '/rankings' }">
+    <main :class="{ 'page-shell': ['/today', '/rankings', '/admin/reviews'].includes(route.path) }">
       <RouterView v-slot="{ Component }">
         <component :is="Component" :key="route.path === '/publish' ? route.fullPath : route.path" />
       </RouterView>

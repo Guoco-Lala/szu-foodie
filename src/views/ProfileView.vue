@@ -85,7 +85,7 @@ onMounted(load)
         </div>
         <RouterLink v-if="session.role === 'STUDENT'" class="button light small" to="/publish"
           >投稿一道菜 <span>↗</span></RouterLink
-        ><RouterLink v-else class="button light" to="/admin/reviews">进入审核台</RouterLink>
+        >
         <nav class="profile-stats" aria-label="个人记录" v-if="session.role === 'STUDENT'">
           <RouterLink
             v-for="tab in tabs"

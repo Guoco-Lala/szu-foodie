@@ -44,6 +44,7 @@ function toReviewDish(db: Database, row: Row): ReviewDish {
     version: rowNumber(row.version),
     reason: row.reason === null ? null : rowText(row.reason),
     reviewerId: row.reviewer_id === null ? null : rowNumber(row.reviewer_id),
+    submittedAt: row.submitted_at === null ? null : rowText(row.submitted_at),
     updatedAt: rowText(row.updated_at),
   }
 }

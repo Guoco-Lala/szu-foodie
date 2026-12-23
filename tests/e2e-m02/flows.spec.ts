@@ -55,16 +55,28 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await expect(page.getByRole('heading', { name: '投稿已送达。' })).toBeVisible()
   const adminContext = await browser.newContext()
   const admin = await adminContext.newPage()
-  await admin.goto('/admin/reviews')
+  await admin.goto('/login')
   await login(admin, '管理员')
+  await expect(admin).toHaveURL('/admin/reviews')
+  await expect(admin.getByRole('link', { name: '个人中心' })).toHaveCount(0)
+  await admin.goto('/profile')
+  await expect(admin).toHaveURL('/admin/reviews')
   await admin.getByRole('button').filter({ hasText: 'F2 滑蛋饭' }).click()
+  await expect(admin.locator('.review-summary')).toContainText('学生乙')
+  const timestamp = admin.locator('.review-meta time')
+  const initial = await timestamp.getAttribute('datetime')
+  expect(initial).toBeTruthy()
+  const panels = await admin
+    .locator('.m01-review-grid > .m01-card')
+    .evaluateAll((nodes) => nodes.map((n) => [n.clientWidth, n.clientHeight]))
+  expect(panels[0]).toEqual(panels[1])
   const photo = admin.locator('.m01-review-photo')
   await expect(photo.getByRole('img', { name: 'F2 滑蛋饭' })).toBeVisible()
   expect(
     await photo.evaluate((frame) => {
       const rect = frame.getBoundingClientRect()
       return [
-        Math.abs(rect.width - rect.height) < 1,
+        rect.width <= 154 && Math.abs(rect.width - rect.height) < 1,
         getComputedStyle(frame).backgroundColor,
         getComputedStyle(frame.querySelector('img')!).objectFit,
       ]
@@ -83,6 +95,9 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await admin.reload()
   await admin.getByRole('button').filter({ hasText: 'F2 滑蛋饭' }).click()
   await expect(admin.getByText('第 2 版', { exact: false })).toBeVisible()
+  const resubmitted = await timestamp.getAttribute('datetime')
+  expect(resubmitted).toBeTruthy()
+  expect(resubmitted).not.toBe(initial)
   admin.once('dialog', (dialog) => dialog.accept())
   await admin.getByRole('button', { name: '通过投稿', exact: true }).click()
   await expect(admin.getByRole('status').filter({ hasText: '已通过' })).toBeVisible()
@@ -103,6 +118,7 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await expect(page.getByRole('combobox', { name: '排序', exact: true })).toHaveValue('priceAsc')
   await admin.getByRole('button', { name: '已通过', exact: true }).click()
   await admin.getByRole('button').filter({ hasText: 'F2 滑蛋饭' }).click()
+  await expect(timestamp).toHaveAttribute('datetime', resubmitted!)
   await admin.getByRole('link', { name: '编辑菜品' }).click()
   await expect(admin.getByRole('heading', { name: '编辑菜品' })).toBeVisible()
   const cafeteria = admin.getByRole('combobox', { name: '所在食堂 *', exact: true })
