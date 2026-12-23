@@ -24,6 +24,7 @@ const route = useRoute()
 const status = ref<DishStatus>(
   dishStatuses.find((entry) => entry === route.query.status) ?? 'PENDING',
 )
+const preview = ref<HTMLDialogElement>()
 const pageNumber = ref(1)
 const applications = ref<Page<ReviewDish>>()
 const selectedId = ref<number>()
@@ -215,13 +216,31 @@ function reload() {
           <span class="m01-tag">{{ statusLabels[selected.status] }}</span>
         </div>
         <div class="review-summary">
-          <DishPhoto
+          <button
             v-if="selected.imageUrl"
-            class="m01-review-photo"
-            :src="selected.imageUrl"
-            :alt="selected.name"
-            eager
-          />
+            type="button"
+            class="review-zoom"
+            aria-label="放大菜品照片"
+            aria-haspopup="dialog"
+            @click="preview?.showModal()"
+          >
+            <DishPhoto
+              class="m01-review-photo"
+              :src="selected.imageUrl"
+              :alt="selected.name"
+              eager
+            />
+          </button>
+          <dialog
+            ref="preview"
+            class="review-preview"
+            aria-label="菜品大图"
+            @click.self="preview?.close()"
+          >
+            <button type="button" aria-label="缩小菜品照片" @click="preview?.close()">
+              <img v-if="selected.imageUrl" :src="selected.imageUrl" :alt="selected.name" />
+            </button>
+          </dialog>
           <div>
             <div class="review-meta">
               投稿人 <strong>{{ selected.ownerNickname }}</strong>

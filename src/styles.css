@@ -673,6 +673,17 @@ legend strong {
 .detail-rating span + span {
   color: var(--muted);
 }
+.dish-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.dish-byline strong {
+  color: #137767;
+}
 .detail-description {
   color: var(--ink-soft);
   font-size: 16px;

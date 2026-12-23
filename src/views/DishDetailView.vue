@@ -8,8 +8,10 @@ import { useSessionStore } from '../stores/session'
 import DishPhoto from '../components/DishPhoto.vue'
 import DishFeedback from '../features/reviews/DishFeedback.vue'
 import EmptyState from '../components/EmptyState.vue'
+import { localTimestamp } from '../features/presentation'
 const route = useRoute()
 const router = useRouter()
+const fromRankings = window.history.state?.back?.split(/[?#]/)[0] === '/rankings'
 const catalog = useCatalogStore()
 const session = useSessionStore()
 const dish = ref<DishDetail>()
@@ -51,7 +53,15 @@ async function favorite(id: number) {
 <template>
   <div class="detail-page">
     <div class="container">
-      <RouterLink class="back-link" to="/explore">← 返回菜品目录</RouterLink>
+      <button
+        v-if="fromRankings"
+        class="text-button back-link"
+        type="button"
+        @click="router.back()"
+      >
+        ← 返回美食榜
+      </button>
+      <RouterLink v-else class="back-link" to="/explore">← 返回菜品目录</RouterLink>
       <p v-if="isLoading" role="status">正在读取菜品…</p>
       <EmptyState
         v-else-if="error"
@@ -64,6 +74,17 @@ async function favorite(id: number) {
           <div class="detail-copy">
             <p class="dish-location">{{ dish.cafeteria }} · {{ dish.window }}</p>
             <h1>{{ dish.name }}</h1>
+            <div class="dish-byline">
+              <span
+                >投稿人 <strong>{{ dish.ownerNickname }}</strong></span
+              >
+              <span
+                >投稿时间
+                <time v-if="dish.submittedAt" :datetime="dish.submittedAt">{{
+                  localTimestamp(dish.submittedAt)
+                }}</time><template v-else>未记录</template></span
+              >
+            </div>
             <p class="detail-description">{{ dish.description }}</p>
             <div class="detail-meta">
               <div>

@@ -573,6 +573,30 @@ body:has(.board dialog[open]) {
 .review-meta time {
   color: var(--m01-ink);
 }
+.m01-page .review-zoom,
+.m01-page .review-preview button,
+.review-preview {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.review-preview::backdrop {
+  background: #102a43b8;
+}
+.m01-page .review-preview button {
+  display: block;
+  cursor: zoom-out;
+}
+.review-preview img {
+  display: block;
+  width: min(90vw, 1100px);
+  height: 85dvh;
+  object-fit: contain;
+}
+body:has(.review-preview[open]) {
+  overflow: hidden;
+}
 .review-summary .m01-review-photo {
   --dish-photo-width: clamp(100px, 12vw, 154px);
   flex: none;

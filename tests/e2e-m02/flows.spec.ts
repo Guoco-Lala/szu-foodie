@@ -82,6 +82,11 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
       ]
     }),
   ).toEqual([true, 'rgba(0, 0, 0, 0)', 'contain'])
+  await photo.click()
+  const preview = admin.getByRole('dialog', { name: '菜品大图' })
+  await expect(preview).toBeVisible()
+  await preview.locator('img').click()
+  await expect(preview).toBeHidden()
   await admin.getByLabel('驳回原因').fill('请改为 90 号窗口')
   await admin.getByRole('button', { name: '驳回投稿', exact: true }).click()
   await expect(admin.getByRole('status').filter({ hasText: '已驳回' })).toBeVisible()
@@ -103,6 +108,10 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await expect(admin.getByRole('status').filter({ hasText: '已通过' })).toBeVisible()
   await page.goto('/explore?meal=DINNER&q=F2')
   await expect(page.getByRole('heading', { name: 'F2 滑蛋饭', exact: true })).toBeVisible()
+  await page.getByRole('heading', { name: 'F2 滑蛋饭', exact: true }).click()
+  await expect(page.locator('.dish-byline')).toContainText('学生乙')
+  await expect(page.locator('.dish-byline time')).toHaveAttribute('datetime', resubmitted!)
+  await page.goBack()
   await page.getByRole('link', { name: '带条件去抽签', exact: false }).click()
   await expect(page.getByRole('checkbox', { name: /F2 滑蛋饭\s+90 号窗口/ })).toBeChecked()
   await page.screenshot({
@@ -471,12 +480,13 @@ test('综合榜两列十项、手机五项、滚动不带动页面，短榜收�
     }
     const items = Array.from({ length: count }, (_, i) => ({
       ...sample,
-      id: i + 1,
+      id: i === 12 ? 101 : i + 1,
       name: '样例' + (i + 1),
     }))
     await route.fulfill({ json: { data: { items, cafeterias: [] }, message: '' } })
   })
   for (const width of [1280, 375]) {
+    await page.goto('/')
     await page.setViewportSize({ width, height: 850 })
     await page.goto('/rankings')
     const list = page.locator('.m01-rank-list')
@@ -484,10 +494,14 @@ test('综合榜两列十项、手机五项、滚动不带动页面，短榜收�
     const visible = await list.evaluate(
       (el) =>
         Array.from(el.children).filter(
-          (row) => row.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1,
+          (row) =>
+            row.getBoundingClientRect().top >= el.getBoundingClientRect().top - 1 &&
+            row.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1,
         ).length,
     )
     expect(visible).toBe(width === 1280 ? 10 : 5)
+    const filter = page.getByRole('combobox', { name: '食堂' })
+    await filter.selectOption('南区餐厅')
     await list.hover()
     const top = await page.evaluate(() => window.scrollY)
     await page.mouse.wheel(0, 2000)
@@ -500,6 +514,16 @@ test('综合榜两列十项、手机五项、滚动不带动页面，短榜收�
     await expect(page.getByRole('dialog')).toHaveCount(0)
     expect(await list.evaluate((el) => el.scrollTop)).toBe(pos)
     expect(await page.evaluate(() => window.scrollY)).toBe(top)
+    if (width === 1280) await list.getByRole('link').last().click()
+    else {
+      await list.getByRole('button').last().click()
+      await page.getByRole('link', { name: '查看菜品详情' }).click()
+    }
+    await expect(page.locator('.dish-byline')).toBeVisible()
+    if (width === 1280) await page.getByRole('button', { name: '返回美食榜' }).click()
+    else await page.goBack()
+    await expect(filter).toHaveValue('南区餐厅')
+    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(pos)
   }
   count = 2
   await page.reload()

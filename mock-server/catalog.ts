@@ -104,9 +104,18 @@ export function catalogRoutes(db: Database) {
   })
   router.get('/dishes/:id', (req, res) => {
     const id = positiveId(req.params.id, '菜品编号')
-    const row = db.prepare("SELECT * FROM dishes WHERE id = ? AND status = 'APPROVED'").get(id)
+    const row = db
+      .prepare(
+        "SELECT d.*,u.nickname AS owner_nickname FROM dishes d JOIN users u ON u.id=d.owner_id WHERE d.id = ? AND d.status = 'APPROVED'",
+      )
+      .get(id)
     if (!row) notFound('找不到这道公开菜品。')
-    send(res, { ...dishSummary(db, row), description: dishDescription(row) })
+    send(res, {
+      ...dishSummary(db, row),
+      description: dishDescription(row),
+      ownerNickname: row.owner_nickname,
+      submittedAt: row.submitted_at,
+    })
   })
   router.get('/me/favorites', (req, res) => {
     const viewer = requireViewer(db, req, 'STUDENT')

@@ -12,7 +12,11 @@ export const submissionSchema = dishSchema.extend({
   updatedAt: z.string(),
 })
 export type Submission = z.infer<typeof submissionSchema>
-export const detailSchema = dishSchema.extend({ description: z.string() })
+export const detailSchema = dishSchema.extend({
+  description: z.string(),
+  ownerNickname: z.string(),
+  submittedAt: z.iso.datetime({ offset: true }).nullable(),
+})
 export type DishDetail = z.infer<typeof detailSchema>
 export interface DishDraft {
   name: string

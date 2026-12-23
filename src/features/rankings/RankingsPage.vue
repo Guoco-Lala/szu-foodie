@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import { errorMessage } from '../../api/request'
 import { getRankings } from '../../api/rankings'
 import type { RankingItem } from '../../types/foodie'
@@ -7,7 +8,37 @@ import CafeteriaSelect from '../../components/CafeteriaSelect.vue'
 import RankingBoard from './RankingBoard.vue'
 import '../m01.css'
 
-const cafeteria = ref('')
+// Store scroll offsets on this history entry so different visits stay independent.
+const saved = window.history.state?.ranking
+const cafeteria = ref<string>(saved?.cafeteria ?? '')
+const board = ref<InstanceType<typeof RankingBoard>>()
+onBeforeRouteLeave((to, from) => {
+  const state = window.history.state
+  if (!to.path.startsWith('/dishes/') || state?.current !== from.fullPath) return
+  window.history.replaceState(
+    {
+      ...state,
+      ranking: {
+        cafeteria: cafeteria.value,
+        top: board.value?.list?.scrollTop ?? 0,
+        pageTop: window.scrollY,
+      },
+    },
+    '',
+  )
+})
+if (saved) {
+  const stop = watch(
+    board,
+    (value) => {
+      if (!value?.list) return
+      value.list.scrollTop = saved.top
+      window.scrollTo({ top: saved.pageTop, behavior: 'instant' })
+      stop()
+    },
+    { flush: 'post' },
+  )
+}
 const cafeterias = ref<string[]>([])
 const items = ref<RankingItem[]>([])
 
@@ -58,6 +89,6 @@ watch(
       </div>
       <p v-else>当前没有达到五人评分门槛的菜品。</p>
     </section>
-    <RankingBoard v-else :items="items" />
+    <RankingBoard v-else ref="board" :items="items" />
   </div>
 </template>

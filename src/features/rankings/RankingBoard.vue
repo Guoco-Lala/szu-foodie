@@ -5,6 +5,8 @@ import { money } from '../presentation'
 import DishPhoto from '../../components/DishPhoto.vue'
 const StarChart = defineAsyncComponent(() => import('./StarChart.vue'))
 defineProps<{ items: RankingItem[] }>()
+const list = ref<HTMLElement>()
+defineExpose({ list })
 const selected = ref<RankingItem>()
 const popup = ref<HTMLDialogElement>()
 async function show(item: RankingItem) {
@@ -19,7 +21,7 @@ async function show(item: RankingItem) {
       <h2>综合榜</h2>
       <span>共 {{ items.length }} 道</span>
     </div>
-    <ol class="m01-rank-list" tabindex="0" aria-label="综合榜排名">
+    <ol ref="list" class="m01-rank-list" tabindex="0" aria-label="综合榜排名">
       <li v-for="(item, index) in items" :key="item.id">
         <span class="m01-rank-number">{{ index + 1 }}</span>
         <RouterLink :to="`/dishes/${item.id}`" :aria-label="item.name">
