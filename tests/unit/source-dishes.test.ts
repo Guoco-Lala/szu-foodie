@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { syncSourceComments } from '../../mock-server/source-dishes'
 import { testApi } from './support'
 
-it('来源补注由对方提交且可重跑，独立演示榜保留实际评分口径', async () => {
+it('来源补注由对方提交且可重跑，来源补注不会产生榜单评分', async () => {
   const api = await testApi()
   try {
     const timestamp = '2026-12-15T06:00:00.000Z'
@@ -29,10 +29,7 @@ it('来源补注由对方提交且可重跑，独立演示榜保留实际评分�
     const rankings = await api.call('/rankings?cafeteria=南区餐厅')
     const { data } = await rankings.json()
     expect(data.items).toEqual([])
-    expect(data.demoItems).toHaveLength(5)
-    expect(data.demoItems).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: 110, count: 5 })]),
-    )
+    expect(data).not.toHaveProperty('demoItems')
     const feedback = await api.call('/dishes/110/feedback')
     expect((await feedback.json()).data).toMatchObject({ count: 0, average: null })
     expect(

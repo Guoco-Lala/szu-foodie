@@ -151,7 +151,6 @@ function price(event: Event, key: 'minFen' | 'maxFen') {
   background: #edf7f2;
   border: none;
   color: #146757;
-  border-radius: 10px;
   padding: 9px 12px;
   overflow-wrap: anywhere;
   cursor: pointer;

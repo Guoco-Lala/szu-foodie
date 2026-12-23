@@ -24,6 +24,7 @@ const route = useRoute()
 const status = ref<DishStatus>(
   dishStatuses.find((entry) => entry === route.query.status) ?? 'PENDING',
 )
+const preview = ref<HTMLDialogElement>()
 const pageNumber = ref(1)
 const applications = ref<Page<ReviewDish>>()
 const selectedId = ref<number>()
@@ -185,6 +186,13 @@ function reload() {
               <strong>{{ dish.name }}</strong><small
                 >{{ dish.cafeteria }} · {{ dish.window }}</small
               >
+              <small class="review-byline"
+                ><span>{{ dish.ownerNickname }}</span
+                ><time v-if="dish.submittedAt" :datetime="dish.submittedAt">{{
+                  localTimestamp(dish.submittedAt)
+                }}</time
+                ><span v-else>投稿时间未记录</span></small
+              >
             </button>
           </li>
         </ul>
@@ -207,14 +215,45 @@ function reload() {
           <h2>{{ selected.name }}</h2>
           <span class="m01-tag">{{ statusLabels[selected.status] }}</span>
         </div>
-        <DishPhoto
-          v-if="selected.imageUrl"
-          class="m01-review-photo"
-          :src="selected.imageUrl"
-          :alt="selected.name"
-          eager
-        />
-        <p>{{ selected.description || '投稿未附菜品说明。' }}</p>
+        <div class="review-summary">
+          <button
+            v-if="selected.imageUrl"
+            type="button"
+            class="review-zoom"
+            aria-label="放大菜品照片"
+            aria-haspopup="dialog"
+            @click="preview?.showModal()"
+          >
+            <DishPhoto
+              class="m01-review-photo"
+              :src="selected.imageUrl"
+              :alt="selected.name"
+              eager
+            />
+          </button>
+          <dialog
+            ref="preview"
+            class="review-preview"
+            aria-label="菜品大图"
+            @click.self="preview?.close()"
+          >
+            <button type="button" aria-label="缩小菜品照片" @click="preview?.close()">
+              <img v-if="selected.imageUrl" :src="selected.imageUrl" :alt="selected.name" />
+            </button>
+          </dialog>
+          <div>
+            <div class="review-meta">
+              投稿人 <strong>{{ selected.ownerNickname }}</strong>
+            </div>
+            <div class="review-meta">
+              投稿时间
+              <time v-if="selected.submittedAt" :datetime="selected.submittedAt">{{
+                localTimestamp(selected.submittedAt)
+              }}</time><span v-else>未记录</span>
+            </div>
+            <p>{{ selected.description || '投稿未附菜品说明。' }}</p>
+          </div>
+        </div>
         <dl class="m01-review-info">
           <div>
             <dt>窗口</dt>
@@ -230,10 +269,6 @@ function reload() {
           <div>
             <dt>口味</dt>
             <dd>{{ selected.tags.join('、') || '未标注' }}</dd>
-          </div>
-          <div>
-            <dt>投稿人</dt>
-            <dd>{{ selected.ownerNickname }}</dd>
           </div>
           <div>
             <dt>版本与更新时间</dt>

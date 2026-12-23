@@ -34,7 +34,7 @@ const {
   refreshRecord,
   nextDish,
   toggleCandidate,
-  restoreCandidates,
+  selectBatch,
   clearResult,
   saveChoice,
   reloadAfterConflict,
@@ -132,7 +132,7 @@ const matchedFilters = computed(() => {
           <div class="m01-section-title">
             <h2 id="candidates-label">候选菜品</h2>
             <span v-if="!isLoading && candidates.length" class="m01-tag"
-              >{{ selectedIds.size }} 道参与</span
+              >已选 {{ selectedIds.size }} / {{ candidates.length }} 道</span
             >
           </div>
           <p v-if="rangeError" class="m01-error" role="alert">{{ rangeError }}</p>
@@ -146,6 +146,18 @@ const matchedFilters = computed(() => {
             <RouterLink v-if="filters.favoritesOnly" to="/explore">去发现菜品 →</RouterLink>
           </template>
           <template v-else>
+            <div class="m01-actions batch-actions">
+              <label class="m01-check"
+                ><input
+                  type="checkbox"
+                  :checked="selectedIds.size === candidates.length"
+                  :indeterminate="selectedIds.size > 0 && selectedIds.size < candidates.length"
+                  :disabled="isSaving"
+                  @change="selectBatch(false)"
+                />全选</label
+              >
+              <button type="button" :disabled="isSaving" @click="selectBatch(true)">反选</button>
+            </div>
             <ul class="m01-candidates">
               <li v-for="dish in candidates" :key="dish.id">
                 <label class="m01-check">
@@ -163,14 +175,6 @@ const matchedFilters = computed(() => {
                 </label>
               </li>
             </ul>
-            <button
-              v-if="selectedIds.size !== candidates.length"
-              type="button"
-              :disabled="isSaving"
-              @click="restoreCandidates"
-            >
-              恢复全部候选
-            </button>
             <p v-if="!selectedIds.size" role="status">请勾选至少一道菜。</p>
           </template>
           <button

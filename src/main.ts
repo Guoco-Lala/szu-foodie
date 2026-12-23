@@ -10,7 +10,11 @@ import './styles.css'
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    if (to.path === '/profile' && from.path === to.path) return false
+    return { top: 0 }
+  },
 })
 
 const app = createApp(App)
@@ -26,6 +30,7 @@ setUnauthorizedHandler(() => {
 router.beforeEach((to) => {
   if (to.meta.requiresAuth && !session.isLoggedIn)
     return { path: '/login', query: { next: to.fullPath } }
+  if (to.path === '/profile' && session.role === 'ADMIN') return '/admin/reviews'
   if (to.meta.role && session.role !== to.meta.role) return { path: '/forbidden' }
 })
 async function start() {

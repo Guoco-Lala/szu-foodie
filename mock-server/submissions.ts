@@ -99,14 +99,13 @@ export function submissionRoutes(db: Database) {
   router.get('/me/submissions', (req, res) => {
     const viewer = requireViewer(db, req, 'STUDENT')
     const { page, pageSize, offset } = pagination(req)
+    const status =
+      z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional().parse(req.query.status) ?? null
+    const from = 'FROM dishes WHERE owner_id = ? AND (? IS NULL OR status = ?)'
     const rows = db
-      .prepare(
-        'SELECT * FROM dishes WHERE owner_id = ? ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?',
-      )
-      .all(viewer.id, pageSize, offset)
-    const count = db
-      .prepare('SELECT COUNT(*) AS total FROM dishes WHERE owner_id = ?')
-      .get(viewer.id)
+      .prepare(`SELECT * ${from} ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?`)
+      .all(viewer.id, status, status, pageSize, offset)
+    const count = db.prepare(`SELECT COUNT(*) AS total ${from}`).get(viewer.id, status, status)
     send(res, {
       items: rows.map((row) => submission(db, row)),
       page,

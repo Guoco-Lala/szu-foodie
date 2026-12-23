@@ -247,7 +247,6 @@ textarea {
   background: white;
   color: inherit;
   padding: 9px 13px;
-  border-radius: 9px;
   max-width: 100%;
 }
 button:hover,
@@ -270,7 +269,6 @@ button:disabled {
 }
 .head {
   background: var(--sand);
-  border-radius: 12px 12px 0 0;
 }
 b {
   display: none;
@@ -284,7 +282,6 @@ b {
 }
 dialog {
   border: 0;
-  border-radius: 18px;
   color: inherit;
   padding: 26px;
   width: min(430px, 92vw);
@@ -305,7 +302,6 @@ h2 {
   .row {
     grid-template-columns: 1fr 1fr;
     border: 1px solid var(--line);
-    border-radius: 12px;
     margin: 12px 0;
   }
   .head {

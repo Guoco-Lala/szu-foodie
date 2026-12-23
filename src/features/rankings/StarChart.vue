@@ -23,7 +23,7 @@ function update() {
         type: 'bar',
         data: stars.map((star) => props.distribution[star]),
         barMaxWidth: 18,
-        itemStyle: { color: '#387359', borderRadius: [0, 4, 4, 0] },
+        itemStyle: { color: '#387359' },
       },
     ],
   })

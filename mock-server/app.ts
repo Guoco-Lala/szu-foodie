@@ -12,13 +12,11 @@ export function createApp({
   now = () => new Date(),
   partnerRoutes,
   staticDirectory,
-  showDemoRankings = true,
 }: {
   db: Database
   now?: () => Date
   partnerRoutes?: Router
   staticDirectory?: string
-  showDemoRankings?: boolean
 }) {
   const app = express()
   app.disable('x-powered-by')
@@ -32,7 +30,7 @@ export function createApp({
   if (partnerRoutes) app.use('/api/v1', partnerRoutes)
   app.use('/api/v1', mealRoutes(db, now))
   app.use('/api/v1', feedbackRoutes(db, now))
-  app.use('/api/v1', rankingRoutes(db, showDemoRankings))
+  app.use('/api/v1', rankingRoutes(db))
   app.use('/api/v1', moderationRoutes(db, now))
   app.use('/api/v1', () => notFound('没有找到该接口。'))
   if (staticDirectory) {

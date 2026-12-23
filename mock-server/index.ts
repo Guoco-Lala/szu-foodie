@@ -21,7 +21,7 @@ const commentsAdded = syncSourceComments(db, new Date().toISOString())
 if (commentsAdded) console.log(`已添加 ${commentsAdded} 条菜品来源补注。`)
 const server = createApp({
   db,
-  showDemoRankings: process.env.SHOW_RANKING_DEMO !== 'false',
+
   partnerRoutes: partnerRoutes(db, uploadDirectory, secure),
   staticDirectory: resolve('dist'),
 }).listen(port, process.env.API_HOST ?? '127.0.0.1', () => {

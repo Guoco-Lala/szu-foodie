@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useSessionStore } from '../stores/session'
 import { useCatalogStore } from '../stores/catalog'
 import { useTodayMeals } from '../features/draw/todayMeals'
-import { getMyRatings } from '../api/feedback'
-import { getSubmissions, type Submission } from '../api/catalog'
+import { getMyRatings, getProfileCounts } from '../api/feedback'
+
 import { errorMessage } from '../api/request'
 import type { MyRating } from '../types/foodie'
 import DishCard from '../components/DishCard.vue'
@@ -16,14 +17,43 @@ const ratingPage = ref(1)
 const ratingTotal = ref(0)
 const ratingPageSize = ref(20)
 const submissionTotal = ref(0)
-const submissions = ref<Submission[]>([])
+const SubmissionsView = defineAsyncComponent(() => import('./SubmissionsView.vue'))
+const route = useRoute()
+const tabs = computed(() => [
+  { id: 'favorites', label: '我的收藏', count: catalog.favorites.length },
+  { id: 'submissions', label: '我的投稿', count: submissionTotal.value },
+  { id: 'ratings', label: '我的评价', count: ratingTotal.value },
+  { id: 'meals', label: '今日餐单', count: records.today?.choice ? 1 : 0 },
+])
+const active = computed(() => tabs.value.find((t) => '#' + t.id === route.hash)?.id ?? 'favorites')
+const loadingRatings = ref(false)
+const ratingsError = ref('')
+const loadedRatings = ref(false)
+watch(
+  active,
+  (tab) => {
+    if (tab === 'ratings' && session.role === 'STUDENT' && !loadedRatings.value) void loadRatings()
+  },
+  { immediate: true },
+)
 const error = ref('')
 const isLoading = ref(true)
-async function loadRatings() {
-  const result = await getMyRatings(ratingPage.value)
-  ratings.value = result.items
-  ratingTotal.value = result.total
-  ratingPageSize.value = result.pageSize
+async function loadRatings(page = 1) {
+  if (loadingRatings.value) return
+  loadingRatings.value = true
+  ratingsError.value = ''
+  try {
+    const result = await getMyRatings(page)
+    ratings.value = result.items
+    ratingTotal.value = result.total
+    ratingPageSize.value = result.pageSize
+    ratingPage.value = result.page
+    loadedRatings.value = true
+  } catch (cause) {
+    ratingsError.value = errorMessage(cause)
+  } finally {
+    loadingRatings.value = false
+  }
 }
 async function load() {
   if (session.role !== 'STUDENT') {
@@ -33,26 +63,13 @@ async function load() {
   isLoading.value = true
   error.value = ''
   try {
-    const result = await Promise.all([
-      catalog.refreshFavorites(),
-      records.refresh(),
-      loadRatings(),
-      getSubmissions(),
-    ])
-    submissionTotal.value = result[3].total
-    submissions.value = result[3].items
+    const [counts] = await Promise.all([getProfileCounts(), records.refresh()])
+    submissionTotal.value = counts.submissions
+    if (!loadedRatings.value) ratingTotal.value = counts.ratings
   } catch (cause) {
     error.value = errorMessage(cause)
   } finally {
     isLoading.value = false
-  }
-}
-async function changeRatingPage(delta: number) {
-  ratingPage.value += delta
-  try {
-    await loadRatings()
-  } catch (cause) {
-    error.value = errorMessage(cause)
   }
 }
 onMounted(load)
@@ -68,36 +85,29 @@ onMounted(load)
         </div>
         <RouterLink v-if="session.role === 'STUDENT'" class="button light small" to="/publish"
           >投稿一道菜 <span>↗</span></RouterLink
-        ><RouterLink v-else class="button light" to="/admin/reviews">进入审核台</RouterLink>
-        <div class="profile-stats" v-if="session.role === 'STUDENT' && !isLoading && !error">
-          <span
-            ><b>{{ catalog.favorites.length }}</b
-            >我的收藏</span
-          ><span
-            ><b>{{ submissionTotal }}</b
-            >我的投稿</span
-          ><span
-            ><b>{{ ratingTotal }}</b
-            >我的评价</span
-          ><span
-            ><b>{{ records.today?.choice ? 1 : 0 }}</b
-            >今日餐单</span
+        >
+        <nav class="profile-stats" aria-label="个人记录" v-if="session.role === 'STUDENT'">
+          <RouterLink
+            v-for="tab in tabs"
+            :key="tab.id"
+            :to="{ path: '/profile', hash: '#' + tab.id }"
+            :aria-current="active === tab.id ? 'page' : undefined"
+            :class="{ selected: active === tab.id }"
+            :aria-label="tab.label"
           >
-        </div>
+            <b>{{ isLoading || error ? '–' : tab.count }}</b>{{ tab.label }}</RouterLink
+          >
+        </nav>
       </div>
     </section>
     <section v-if="session.role === 'STUDENT'" class="section container profile-content">
-      <nav class="profile-nav">
-        <a href="#meals">今日餐单</a><a href="#favorites">我的收藏 {{ catalog.favorites.length }}</a
-        ><RouterLink to="/profile/submissions">我的投稿</RouterLink><a href="#ratings">我的评价</a>
-      </nav>
       <p v-if="isLoading" role="status">正在读取个人记录…</p>
       <div v-else-if="error" role="alert">
         <p>{{ error }}</p>
         <button class="button secondary" @click="load">重试读取</button>
       </div>
       <template v-else
-        ><section id="meals">
+        ><section v-if="active === 'meals'" id="meals">
           <div class="profile-section-heading">
             <h2>今日餐单</h2>
             <span>{{ records.today?.date }}</span>
@@ -110,7 +120,8 @@ onMounted(load)
                 <RouterLink class="text-link" :to="`/dishes/${records.today.choice.dish.id}`">
                   查看菜品 →
                 </RouterLink>
-              </template>
+                <RouterLink class="text-link" to="/today">重新抽签 →</RouterLink></template
+              >
               <template v-else>
                 <h3>尚未选择</h3>
                 <RouterLink class="text-link" to="/today">去抽签 →</RouterLink>
@@ -118,7 +129,7 @@ onMounted(load)
             </article>
           </div>
         </section>
-        <section id="favorites" class="profile-block">
+        <section v-if="active === 'favorites'" id="favorites">
           <div class="profile-section-heading">
             <h2>我的收藏</h2>
             <RouterLink class="text-link" to="/explore">去发现更多 ↗</RouterLink>
@@ -132,12 +143,16 @@ onMounted(load)
             <RouterLink class="button secondary" to="/explore">去逛逛</RouterLink>
           </div>
         </section>
-        <section id="ratings" class="profile-block">
+        <section v-if="active === 'ratings'" id="ratings">
           <div class="profile-section-heading">
             <h2>我的评价</h2>
             <span>{{ ratingTotal }} 条</span>
           </div>
-          <p v-if="!ratings.length">还没有评价，吃过以后去详情页分享感受吧。</p>
+          <p v-if="loadingRatings" role="status">正在读取评价…</p>
+          <p v-else-if="ratingsError" role="alert">
+            {{ ratingsError }} <button @click="loadRatings(ratingPage)">重试</button>
+          </p>
+          <p v-else-if="!ratings.length">还没有评价，吃过以后去详情页分享感受吧。</p>
           <ul v-else class="rating-records">
             <li v-for="rating in ratings" :key="rating.dish.id">
               <RouterLink :to="`/dishes/${rating.dish.id}`">{{ rating.dish.name }}</RouterLink><span
@@ -146,28 +161,19 @@ onMounted(load)
             </li>
           </ul>
           <div v-if="ratingTotal > ratingPageSize" class="pagination">
-            <button :disabled="ratingPage === 1" @click="changeRatingPage(-1)">上一页评价</button
+            <button :disabled="ratingPage === 1" @click="loadRatings(ratingPage - 1)">
+              上一页评价</button
             ><span>{{ ratingPage }}</span
             ><button
               :disabled="ratingPage * ratingPageSize >= ratingTotal"
-              @click="changeRatingPage(1)"
+              @click="loadRatings(ratingPage + 1)"
             >
               下一页评价
             </button>
           </div>
         </section>
-        <section class="record-card accent profile-block">
-          <h3>投稿进度</h3>
-          <p>
-            本页记录中有
-            {{ submissions.filter((item) => item.status === 'PENDING').length }} 条待审核，{{
-              submissions.filter((item) => item.status === 'REJECTED').length
-            }}
-            条需要修改。
-          </p>
-          <RouterLink class="text-link" to="/profile/submissions">查看完整投稿记录 →</RouterLink>
-        </section></template
-      >
+        <KeepAlive><SubmissionsView v-if="active === 'submissions'" /></KeepAlive
+      ></template>
     </section>
   </div>
 </template>

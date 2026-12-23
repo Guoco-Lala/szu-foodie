@@ -40,6 +40,15 @@ export function useMealDraw(filters: Ref<DishFilters>, viewerId: Ref<number>) {
     hasConflict.value = false
   }
 
+  function selectBatch(invert: boolean) {
+    const allSelected = selectedIds.value.size === candidates.value.length
+    selectedIds.value = new Set(
+      candidates.value
+        .filter(({ id }) => (invert ? !selectedIds.value.has(id) : !allSelected))
+        .map((dish) => dish.id),
+    )
+    clearResult()
+  }
   function restoreCandidates() {
     selectedIds.value = new Set(candidates.value.map(({ id }) => id))
     clearResult()
@@ -162,7 +171,7 @@ export function useMealDraw(filters: Ref<DishFilters>, viewerId: Ref<number>) {
     refreshRecord,
     nextDish,
     toggleCandidate,
-    restoreCandidates,
+    selectBatch,
     clearResult,
     saveChoice,
     reloadAfterConflict,

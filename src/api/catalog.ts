@@ -12,7 +12,11 @@ export const submissionSchema = dishSchema.extend({
   updatedAt: z.string(),
 })
 export type Submission = z.infer<typeof submissionSchema>
-export const detailSchema = dishSchema.extend({ description: z.string() })
+export const detailSchema = dishSchema.extend({
+  description: z.string(),
+  ownerNickname: z.string(),
+  submittedAt: z.iso.datetime({ offset: true }).nullable(),
+})
 export type DishDetail = z.infer<typeof detailSchema>
 export interface DishDraft {
   name: string
@@ -51,8 +55,12 @@ export function getFavorites() {
 export function setFavorite(id: number, favorite: boolean) {
   return request(`/me/favorites/${id}`, z.null(), { method: favorite ? 'PUT' : 'DELETE' })
 }
-export function getSubmissions(page = 1, signal?: AbortSignal) {
-  return request(`/me/submissions?page=${page}`, pageSchema(submissionSchema), { signal })
+export function getSubmissions(page = 1, signal?: AbortSignal, status?: Submission['status']) {
+  return request(
+    `/me/submissions?page=${page}${status ? '&status=' + status : ''}`,
+    pageSchema(submissionSchema),
+    { signal },
+  )
 }
 export function getSubmission(id: number) {
   return request(`/me/submissions/${id}`, submissionSchema)

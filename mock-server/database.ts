@@ -49,6 +49,7 @@ export function openDatabase(path = ':memory:') {
       version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
       reason TEXT,
       reviewer_id INTEGER REFERENCES users(id),
+      submitted_at TEXT,
       updated_at TEXT NOT NULL,
       UNIQUE (campus, cafeteria, floor, window, name)
     ) STRICT;
@@ -106,6 +107,21 @@ export function openDatabase(path = ':memory:') {
       ON comments(dish_id, created_at DESC, id DESC) WHERE deleted_at IS NULL;
     CREATE INDEX IF NOT EXISTS dishes_by_status ON dishes(status, updated_at DESC, id);
     CREATE UNIQUE INDEX IF NOT EXISTS users_by_nickname ON users(nickname);
+  `)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('dishes') WHERE name='submitted_at'").get()) {
+    transaction(db, () => {
+      db.exec(`ALTER TABLE dishes ADD COLUMN submitted_at TEXT;
+      UPDATE dishes SET submitted_at=updated_at WHERE status='PENDING' AND version=1;`)
+    })
+  }
+  // Only a new application or a student resubmission sets this timestamp.
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS record_submission AFTER INSERT ON dishes
+    WHEN NEW.status='PENDING' AND NEW.submitted_at IS NULL
+    BEGIN UPDATE dishes SET submitted_at=NEW.updated_at WHERE id=NEW.id; END;
+    CREATE TRIGGER IF NOT EXISTS record_resubmission AFTER UPDATE OF status ON dishes
+    WHEN OLD.status='REJECTED' AND NEW.status='PENDING'
+    BEGIN UPDATE dishes SET submitted_at=NEW.updated_at WHERE id=NEW.id; END;
   `)
   return db
 }

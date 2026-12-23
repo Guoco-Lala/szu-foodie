@@ -39,7 +39,7 @@ it('U-R1：第五人上榜，改分后人数、星级分布和个人评分同步
   }
 })
 
-it('U-R1：先按原始均分，再按人数和 ID；只取符合食堂的公开前十', () => {
+it('U-R1：先按原始均分，再按人数和 ID；返回食堂所有达标菜品，包含第十一名以后', () => {
   const db = withDatabase()
   try {
     const user = db.prepare("INSERT INTO users (id, nickname, role) VALUES (?, ?, 'STUDENT')")
@@ -68,7 +68,9 @@ it('U-R1：先按原始均分，再按人数和 ID；只取符合食堂的公开
     add(216, [5, 5, 5, 5, 5], '另一个食堂')
 
     const result = topDishes(db, '排序食堂')
-    expect(result.map(({ id }) => id)).toEqual([201, 200, 202, 203, 204, 205, 206, 207, 208, 209])
+    expect(result.map(({ id }) => id)).toEqual([
+      201, 200, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214,
+    ])
     expect(result.slice(0, 2).map(({ average }) => average.toFixed(1))).toEqual(['4.2', '4.2'])
     expect(topDishes(db).map(({ id }) => id)[0]).toBe(216)
   } finally {

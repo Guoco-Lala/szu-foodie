@@ -18,3 +18,35 @@ test('管理员查询学生、封禁及移动端解封', async ({ page }) => {
   await expect(row).toContainText('正常')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
+
+test('账号列表每页十人，筛选后回到第一页', async ({ page }) => {
+  await page.request.post('/api/v1/auth/login', {
+    data: { nickname: '管理员', password: 'Foodie2026!' },
+  })
+  await page.route('**/api/v1/admin/accounts', (route) =>
+    route.fulfill({
+      json: {
+        data: Array.from({ length: 11 }, (_, i) => ({
+          id: i + 1,
+          nickname: '样例' + (i + 1),
+          role: 'STUDENT',
+          hasPassword: 1,
+          total: 0,
+          approved: 0,
+          untilMs: null,
+          reason: null,
+        })),
+        message: '',
+      },
+    }),
+  )
+  await page.goto('/admin/accounts')
+  const rows = page.getByRole('article')
+  await expect(rows).toHaveCount(10)
+  await page.getByRole('button', { name: '下一页' }).click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText('样例11')
+  await page.getByRole('searchbox').fill('样例2')
+  await expect(rows).toContainText('样例2')
+  await expect(page.getByRole('button', { name: '下一页' })).toHaveCount(0)
+})
