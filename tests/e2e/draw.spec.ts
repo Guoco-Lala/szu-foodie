@@ -133,7 +133,7 @@ test('F1 快速改预算后忽略旧查询；收藏范围隔离与 401 回跳', 
   await page.goto('/today?meal=DINNER&cafeteria=示例一食堂&minFen=1000&maxFen=2000')
   await login(page, '学生甲')
   const candidates = page.getByRole('region', { name: '候选菜品' })
-  await page.getByRole('checkbox', { name: '仅收藏' }).check()
+  await page.getByRole('button', { name: '我的收藏' }).click()
   await expect(candidates.getByRole('checkbox')).toHaveCount(3)
   await expect(candidates.getByRole('checkbox', { name: /蒸蛋饭/ })).toHaveCount(0)
 
@@ -154,7 +154,7 @@ test('F1 快速改预算后忽略旧查询；收藏范围隔离与 401 回跳', 
     },
     { times: 1 },
   )
-  await page.getByRole('checkbox', { name: '仅收藏' }).uncheck()
+  await page.getByRole('button', { name: '全部菜品' }).click()
   await oldStarted
   const maxPrice = page.getByRole('spinbutton', { name: '最高预算（元）' })
   await maxPrice.fill('15')
@@ -172,10 +172,13 @@ test('F1 快速改预算后忽略旧查询；收藏范围隔离与 401 回跳', 
       }),
     { times: 1 },
   )
-  await page.getByRole('checkbox', { name: '仅收藏' }).click()
+  await page.getByRole('button', { name: '我的收藏' }).click()
   await expect(page).toHaveURL(/login/)
   await login(page, '学生乙')
   await expect(page).toHaveURL(/\/today/)
-  await expect(page.getByRole('checkbox', { name: '仅收藏' })).toBeChecked()
+  await expect(page.getByRole('button', { name: '我的收藏' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await expect(candidates.getByText('当前没有符合条件的菜品。', { exact: false })).toBeVisible()
 })

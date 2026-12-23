@@ -45,10 +45,4 @@ onUnmounted(() => {
 
 <template>
   <div ref="container" class="m01-chart" aria-hidden="true"></div>
-  <dl class="m01-star-counts">
-    <div v-for="star in stars" :key="star">
-      <dt>{{ star }} 星</dt>
-      <dd>{{ distribution[star] }} 人</dd>
-    </div>
-  </dl>
 </template>

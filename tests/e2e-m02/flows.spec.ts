@@ -230,8 +230,14 @@ test('F3 正式详情第五人评分、修改、榜单与个人评价', async ({
   await page.getByLabel('写评论').fill('正式入口联调评价')
   await page.getByRole('button', { name: '发表评论' }).click()
   await expect(page.getByText('正式入口联调评价')).toBeVisible()
+  await page.setViewportSize({ width: 375, height: 220 })
   await page.goto('/rankings')
   await expect(page.locator('.m01-rank-score strong')).toHaveText('4.2')
+  await expect(page.locator('.m01-star-counts')).toBeAttached()
+  await expect(page.locator('.m01-chart canvas')).toHaveCount(0)
+  await page.locator('.m01-star-counts').scrollIntoViewIfNeeded()
+  await expect(page.locator('.m01-chart canvas')).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 720 })
   await page.getByRole('link', { name: '番茄鸡蛋面', exact: true }).click()
   await votes.getByRole('radio', { name: '1 星' }).check()
   await votes.getByRole('button', { name: '保存评分' }).click()
@@ -267,11 +273,14 @@ test('目录失败重试与会话过期后原位置恢复', async ({ page }) => 
     (route) => route.fulfill({ status: 401, json: { code: 'UNAUTHORIZED', message: '会话过期' } }),
     { times: 1 },
   )
-  await page.getByRole('checkbox', { name: '仅收藏', exact: true }).click()
+  await page.getByRole('button', { name: '全部菜品', exact: true }).click()
   await expect(page).toHaveURL(/login/)
   await login(page, '学生丙')
   await expect(page).toHaveURL(/today/)
-  await expect(page.getByRole('checkbox', { name: '仅收藏', exact: true })).not.toBeChecked()
+  await expect(page.getByRole('button', { name: '我的收藏', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
   await expect(
     page.getByRole('region', { name: '候选菜品' }).getByRole('checkbox'),
   ).not.toHaveCount(0)
@@ -330,7 +339,7 @@ test('正式首页与手机发现布局、资源及运行时检查', async ({ pa
   await page.goto('/explore?meal=DINNER')
   await expect(page.locator('.dish-card')).not.toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.getByRole('button', { name: '打开菜单' }).click()
+  await expect(page.getByRole('button', { name: '打开菜单' })).toHaveCount(0)
   await page
     .getByRole('navigation', { name: '主导航' })
     .getByRole('link', { name: '发现菜品' })
@@ -396,4 +405,31 @@ test('U-05、U-06：修正目录越界页码，错误预算不发送请求或显
   await expect(page.locator('.result-count')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /带条件去抽签/ })).toHaveCount(0)
   expect(catalogRequests).toBe(before)
+})
+
+test('窄屏图标导航、顶部筛选、收藏池与减少动态效果', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/today')
+  await login(page, '学生甲')
+  const nav = page.getByRole('navigation', { name: '主导航' })
+  await expect(nav.locator('svg')).toHaveCount(6)
+  await nav.getByRole('link', { name: '发现菜品' }).click()
+  await page.getByRole('button', { name: '更多筛选' }).click()
+  const floor = page.getByLabel('楼层')
+  await floor.fill('测试楼层')
+  await floor.blur()
+  await page.getByRole('button', { name: '楼层 测试楼层 ×' }).click()
+  await expect(floor).toHaveValue('')
+  await nav.getByRole('link', { name: '今天吃什么' }).click()
+  await page.getByRole('button', { name: '我的收藏' }).click()
+  await expect(page).toHaveURL(/favoritesOnly=true/)
+  await page.getByRole('button', { name: '开始抽签' }).click()
+  await expect(page.locator('.cloche')).toBeHidden()
+  await expect(page.getByRole('button', { name: '就吃这个' })).toBeVisible()
+  await page.getByRole('button', { name: '全部菜品' }).click()
+  await expect(page.locator('.m01-result')).toHaveCount(0)
+  await nav.getByRole('link', { name: '个人中心' }).click()
+  await expect(page.locator('.profile-stats b')).toHaveCount(4)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
