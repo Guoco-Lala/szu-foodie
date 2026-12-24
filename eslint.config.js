@@ -18,6 +18,7 @@ export default tseslint.config(
         File: 'readonly',
         HTMLDialogElement: 'readonly',
         HTMLInputElement: 'readonly',
+        HTMLSelectElement: 'readonly',
         AbortController: 'readonly',
         URL: 'readonly',
         HTMLElement: 'readonly',

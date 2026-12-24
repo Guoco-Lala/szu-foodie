@@ -46,6 +46,12 @@ export function getDishes(
 export function getCafeterias() {
   return request('/dishes/cafeterias', z.array(z.string()))
 }
+export function getFloors() {
+  return request('/dishes/floors', z.array(z.string()))
+}
+export function getTags() {
+  return request('/dishes/tags', z.array(z.string()))
+}
 export function getDish(id: number, signal?: AbortSignal) {
   return request(`/dishes/${id}`, detailSchema, { signal })
 }

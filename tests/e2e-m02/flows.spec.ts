@@ -113,7 +113,7 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await expect(page.locator('.dish-byline time')).toHaveAttribute('datetime', resubmitted!)
   await page.goBack()
   await page.getByRole('link', { name: '带条件去抽签', exact: false }).click()
-  await expect(page.getByRole('checkbox', { name: /F2 滑蛋饭\s+90 号窗口/ })).toBeChecked()
+  await expect(page.getByText(/当前范围有 1 道菜/)).toBeVisible()
   await page.screenshot({
     path: test.info().outputPath('F2-正式重交与候选.png'),
     fullPage: true,
@@ -168,7 +168,7 @@ test('F4 收藏取消、账号隔离、登录回跳、刷新与角色守卫', as
   await page.goto('/today?meal=DINNER&favoritesOnly=true')
   await login(page, '学生甲')
   await expect(page).toHaveURL(/favoritesOnly=true/)
-  await expect(page.getByRole('checkbox', { name: /番茄鸡蛋面\s+1 号窗口/ })).toBeChecked()
+  await expect(page.getByText(/当前范围有 3 道菜/)).toBeVisible()
   await page.goto('/dishes/101')
   await page.getByRole('button', { name: '取消收藏 ♡', exact: true }).click()
   await expect(page.getByRole('button', { name: '收藏这道菜 ♡', exact: true })).toBeVisible()
@@ -207,40 +207,71 @@ test('手机布局、目录失败重试、空结果与注册', async ({ page }) 
   )
 })
 
-test('F1 正式入口今日选择确认、范围传递、排除与刷新', async ({ page }) => {
+test('F1 正式入口今日选择确认、范围传递与刷新', async ({ page }) => {
   await page.goto('/today?meal=LUNCH&q=牛肉卷')
   await login(page, '学生甲')
-  const candidates = page.getByRole('region', { name: '候选菜品' })
   const result = page.getByRole('region', { name: '抽签结果' })
   await expect(page.getByRole('radio')).toHaveCount(0)
-  await expect(candidates.getByRole('list').getByRole('checkbox')).toHaveCount(1)
-  await candidates.getByRole('button', { name: '开始抽签' }).click()
+  await expect(page.getByRole('region', { name: '候选菜品' })).toHaveCount(0)
+  await expect(page.locator('.m01-candidates')).toHaveCount(0)
+  await page.getByRole('button', { name: '开始抽签' }).click()
   await expect(result.getByRole('heading', { name: '牛肉卷' })).toBeVisible()
   await result.getByRole('button', { name: '就吃这个' }).click()
   await expect(result.getByText('已保存今天的选择。')).toBeVisible()
   await page.goto('/explore?meal=DINNER&cafeteria=示例一食堂&minFen=1000&maxFen=2000')
   await expect(page.locator('.dish-card')).toHaveCount(4)
   await page.getByRole('link', { name: '带条件去抽签', exact: false }).click()
-  await expect(candidates.getByRole('list').getByRole('checkbox')).toHaveCount(4)
-  await candidates.getByRole('checkbox', { name: /香菇滑鸡饭/ }).uncheck()
-  await candidates.getByRole('checkbox', { name: /牛肉卷/ }).uncheck()
-  await candidates.getByRole('button', { name: '开始抽签' }).click()
+  await expect(page.getByText(/当前范围有 4 道菜/)).toBeVisible()
+  await page.getByRole('button', { name: '开始抽签' }).click()
   const first = await result.getByRole('heading', { level: 3 }).innerText()
-  await result.getByRole('button', { name: '换一道' }).click()
+  await page.getByRole('button', { name: '换一道' }).click()
   const second = await result.getByRole('heading', { level: 3 }).innerText()
-  expect([first, second].sort()).toEqual(['番茄鸡蛋面', '蒸蛋饭'].sort())
+  expect(first).not.toBe(second)
+  expect(['番茄鸡蛋面', '香菇滑鸡饭', '牛肉卷', '蒸蛋饭']).toEqual(
+    expect.arrayContaining([first, second]),
+  )
   await result.getByRole('button', { name: '就吃这个' }).click()
-  await result.getByRole('button', { name: '确认替换' }).click()
+  const replace = result.getByRole('button', { name: '确认替换' })
+  await expect
+    .poll(
+      async () => (await result.getByText('已保存今天的选择。').count()) + (await replace.count()),
+    )
+    .toBeGreaterThan(0)
+  if (await replace.count()) await replace.click()
   await expect(result.getByText('已保存今天的选择。')).toBeVisible()
+  const savedName = await page.evaluate(async () => {
+    const response = await fetch('/api/v1/me/choice/today')
+    const body = await response.json()
+    return body.data.choice.dish.name
+  })
+  expect(savedName).toBe(second)
   await page.goto('/profile')
-  await page.locator('.profile-stats').getByRole('link', { name: '今日餐单' }).click()
+  await expect(page.locator('.profile-stats').getByRole('link', { name: '今日餐单' })).toHaveCount(
+    0,
+  )
+  await expect(page.locator('.profile-stats b')).toHaveCount(3)
   await page.reload()
-  await expect(page.locator('#meals').getByRole('heading', { name: '牛肉卷' })).toHaveCount(0)
-  await expect(page.locator('#meals').getByRole('heading', { name: second })).toBeVisible()
+  await expect(page.locator('#favorites')).toBeVisible()
   await page.screenshot({
     path: test.info().outputPath('F1-今日选择个人中心.png'),
     fullPage: true,
   })
+})
+
+test('抽签结果查看详情后返回，保留筛选与抽签结果', async ({ page }) => {
+  await page.goto('/today?q=牛肉卷')
+  await login(page, '学生甲')
+  await expect(page.getByRole('button', { name: '开始抽签' })).toBeVisible()
+  await page.getByRole('button', { name: '开始抽签' }).click()
+  const result = page.getByRole('region', { name: '抽签结果' })
+  await expect(result.getByRole('heading', { name: '牛肉卷' })).toBeVisible()
+  await result.getByRole('link', { name: '查看详情' }).click()
+  await expect(page).toHaveURL(/\/dishes\/103$/)
+  await page.getByRole('button', { name: /返回今天吃什么/ }).click()
+  await expect(page).toHaveURL(/\/today\?q=/)
+  await expect(result.getByRole('heading', { name: '牛肉卷' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '重新开始' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '牛肉卷 ×' })).toBeVisible()
 })
 
 test('F3 正式详情第五人评分、修改、榜单与个人评价', async ({ page }) => {
@@ -295,7 +326,7 @@ test('目录失败重试与会话过期后原位置恢复', async ({ page }) => 
   await expect(page.locator('.dish-card')).not.toHaveCount(0)
   await page.goto('/today?meal=DINNER&favoritesOnly=true')
   await login(page, '学生甲')
-  await expect(page.getByRole('checkbox', { name: /番茄鸡蛋面\s+1 号窗口/ })).toBeChecked()
+  await expect(page.getByText(/当前范围有 \d+ 道菜/)).toBeVisible()
   await page.route(
     '**/api/v1/dishes/candidates?*',
     (route) => route.fulfill({ status: 401, json: { code: 'UNAUTHORIZED', message: '会话过期' } }),
@@ -309,7 +340,7 @@ test('目录失败重试与会话过期后原位置恢复', async ({ page }) => 
     'aria-pressed',
     'false',
   )
-  await expect(page.locator('.m01-candidates').getByRole('checkbox')).not.toHaveCount(0)
+  await expect(page.getByText(/当前范围有 \d+ 道菜/)).toBeVisible()
 })
 
 test('投稿会话失效重登保留输入与照片', async ({ page }) => {
@@ -396,9 +427,8 @@ test('F-01、U-02：匿名收藏查询收敛，登录续做，会话失效只请
   await expect(page.locator('.dish-card')).toHaveCount(1)
   privateRequests = 0
   await context.clearCookies()
-  const max = page.getByRole('spinbutton', { name: '最高预算（元）' })
-  await max.fill('5')
-  await max.blur()
+  const max = page.getByLabel('最高预算（元）')
+  await max.selectOption('5')
   await expect(page).toHaveURL(/login\?next=/)
   await expect(page.getByRole('heading', { name: '欢迎回来' })).toBeVisible()
   expect(privateRequests).toBe(1)
@@ -420,13 +450,11 @@ test('U-05、U-06：修正目录越界页码，错误预算不发送请求或显
   await expect(page.getByText(/第 999999/)).toHaveCount(0)
   const min = page.getByLabel('最低预算（元）')
   const max = page.getByLabel('最高预算（元）')
-  await min.fill('20')
-  await min.blur()
+  await min.selectOption('20')
   await expect(page.getByRole('heading', { name: '校园菜品目录' })).toBeVisible()
   await expect(page.locator('.dish-card')).not.toHaveCount(0)
   const before = catalogRequests
-  await max.fill('10')
-  await max.blur()
+  await max.selectOption('10')
   await expect(page.getByRole('alert')).toHaveText('最低预算不能高于最高预算。')
   await expect(page.locator('.result-count')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /带条件去抽签/ })).toHaveCount(0)
@@ -443,9 +471,8 @@ test('窄屏图标导航、顶部筛选、收藏池与减少动态效果', async
   await nav.getByRole('link', { name: '发现菜品' }).click()
   await page.getByRole('button', { name: '更多筛选' }).click()
   const floor = page.getByLabel('楼层')
-  await floor.fill('测试楼层')
-  await floor.blur()
-  await page.getByRole('button', { name: '楼层 测试楼层 ×' }).click()
+  await floor.selectOption('1 层')
+  await page.getByRole('button', { name: '楼层 1 层 ×' }).click()
   await expect(floor).toHaveValue('')
   await nav.getByRole('link', { name: '今天吃什么' }).click()
   await page.getByRole('button', { name: '我的收藏' }).click()
@@ -456,7 +483,7 @@ test('窄屏图标导航、顶部筛选、收藏池与减少动态效果', async
   await page.getByRole('button', { name: '全部菜品' }).click()
   await expect(page.locator('.m01-result')).toHaveCount(0)
   await nav.getByRole('link', { name: '个人中心' }).click()
-  await expect(page.locator('.profile-stats b')).toHaveCount(4)
+  await expect(page.locator('.profile-stats b')).toHaveCount(3)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
@@ -531,20 +558,58 @@ test('综合榜两列十项、手机五项、滚动不带动页面，短榜收�
   await expect(list.locator('li')).toHaveCount(2)
   expect(await list.evaluate((el) => el.clientHeight)).toBe(148)
 })
-test('批量选择与个人中心按需加载', async ({ page }) => {
+test('抽签页筛选下拉、开始按钮与更多筛选同排，候选清单已移除', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/today')
   await login(page, '学生甲')
-  const all = page.getByRole('checkbox', { name: '全选' })
-  const rows = page.locator('.m01-candidates input')
-  await expect(all).toBeChecked()
-  await rows.first().uncheck()
-  await expect(all).toHaveJSProperty('indeterminate', true)
-  await page.getByRole('button', { name: '反选' }).click()
-  await expect(rows.first()).toBeChecked()
-  await expect(page.locator('.m01-candidates input:checked')).toHaveCount(1)
-  await all.check()
-  await all.uncheck()
-  await expect(page.getByRole('button', { name: '开始抽签' })).toBeDisabled()
+  const more = page.getByRole('button', { name: '更多筛选' })
+  const start = page.getByRole('button', { name: '开始抽签' })
+  await expect(more).toBeVisible()
+  await expect(start).toBeVisible()
+  const moreBox = await more.boundingBox()
+  const startBox = await start.boundingBox()
+  expect(moreBox).not.toBeNull()
+  expect(startBox).not.toBeNull()
+  if (!moreBox || !startBox) return
+  expect(startBox.x).toBeGreaterThan(moreBox.x)
+  expect(
+    Math.abs(startBox.y + startBox.height / 2 - (moreBox.y + moreBox.height / 2)),
+  ).toBeLessThan(8)
+  await expect(page.locator('.m01-candidates')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: '候选菜品' })).toHaveCount(0)
+
+  await more.click()
+  const min = page.getByLabel('最低预算（元）')
+  const max = page.getByLabel('最高预算（元）')
+  await expect(min.locator('option', { hasText: '¥20' })).toHaveCount(1)
+  await expect(max.locator('option', { hasText: '¥100' })).toHaveCount(1)
+  await min.selectOption('20')
+  await max.selectOption('15')
+  await expect(page.getByRole('alert')).toHaveText('最低预算不能高于最高预算。')
+  await expect(start).toBeDisabled()
+  await max.selectOption('25')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(start).toBeEnabled()
+
+  const floor = page.getByLabel('楼层')
+  await expect(floor.locator('option', { hasText: '1 层' })).toHaveCount(1)
+  await floor.selectOption('1 层')
+  await page.getByRole('button', { name: '楼层 1 层 ×' }).click()
+  await expect(floor).toHaveValue('')
+  const tags = page.getByLabel('口味标签')
+  const tag = (await tags.locator('option').allTextContents()).find(
+    (value) => value === '清淡' || value === '微辣',
+  )
+  expect(tag).toBeTruthy()
+  if (!tag) return
+  await tags.selectOption(tag)
+  await page.getByRole('button', { name: `${tag} ×` }).click()
+  await expect(page.getByRole('button', { name: `${tag} ×` })).toHaveCount(0)
+})
+
+test('个人中心按需加载', async ({ page }) => {
+  await page.goto('/profile')
+  await login(page, '学生甲')
   let requests = 0
   page.on('request', (r) => {
     if (r.url().includes('/me/submissions?')) requests++

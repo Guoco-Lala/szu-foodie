@@ -3,7 +3,6 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSessionStore } from '../stores/session'
 import { useCatalogStore } from '../stores/catalog'
-import { useTodayMeals } from '../features/draw/todayMeals'
 import { getMyRatings, getProfileCounts } from '../api/feedback'
 
 import { errorMessage } from '../api/request'
@@ -11,7 +10,6 @@ import type { MyRating } from '../types/foodie'
 import DishCard from '../components/DishCard.vue'
 const session = useSessionStore()
 const catalog = useCatalogStore()
-const records = useTodayMeals()
 const ratings = ref<MyRating[]>([])
 const ratingPage = ref(1)
 const ratingTotal = ref(0)
@@ -23,7 +21,6 @@ const tabs = computed(() => [
   { id: 'favorites', label: '我的收藏', count: catalog.favorites.length },
   { id: 'submissions', label: '我的投稿', count: submissionTotal.value },
   { id: 'ratings', label: '我的评价', count: ratingTotal.value },
-  { id: 'meals', label: '今日餐单', count: records.today?.choice ? 1 : 0 },
 ])
 const active = computed(() => tabs.value.find((t) => '#' + t.id === route.hash)?.id ?? 'favorites')
 const loadingRatings = ref(false)
@@ -63,7 +60,7 @@ async function load() {
   isLoading.value = true
   error.value = ''
   try {
-    const [counts] = await Promise.all([getProfileCounts(), records.refresh()])
+    const counts = await getProfileCounts()
     submissionTotal.value = counts.submissions
     if (!loadedRatings.value) ratingTotal.value = counts.ratings
   } catch (cause) {
@@ -107,34 +104,12 @@ onMounted(load)
         <button class="button secondary" @click="load">重试读取</button>
       </div>
       <template v-else
-        ><section v-if="active === 'meals'" id="meals">
-          <div class="profile-section-heading">
-            <h2>今日餐单</h2>
-            <span>{{ records.today?.date }}</span>
-          </div>
-          <div class="profile-columns meal-records">
-            <article class="record-card">
-              <template v-if="records.today?.choice">
-                <h3>{{ records.today.choice.dish.name }}</h3>
-                <p>{{ records.today.choice.dish.cafeteria }}</p>
-                <RouterLink class="text-link" :to="`/dishes/${records.today.choice.dish.id}`">
-                  查看菜品 →
-                </RouterLink>
-                <RouterLink class="text-link" to="/today">重新抽签 →</RouterLink></template
-              >
-              <template v-else>
-                <h3>尚未选择</h3>
-                <RouterLink class="text-link" to="/today">去抽签 →</RouterLink>
-              </template>
-            </article>
-          </div>
-        </section>
-        <section v-if="active === 'favorites'" id="favorites">
+        ><section v-if="active === 'favorites'" id="favorites">
           <div class="profile-section-heading">
             <h2>我的收藏</h2>
             <RouterLink class="text-link" to="/explore">去发现更多 ↗</RouterLink>
           </div>
-          <div v-if="catalog.favorites.length" class="dish-grid">
+          <div v-if="catalog.favorites.length" class="dish-grid dish-grid--compact">
             <DishCard v-for="dish in catalog.favorites" :key="dish.id" :dish="dish" />
           </div>
           <div v-else class="profile-empty">

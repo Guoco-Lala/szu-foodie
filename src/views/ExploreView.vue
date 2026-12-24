@@ -136,7 +136,7 @@ watch(
           description="试着放宽预算或减少筛选条件。"
           @retry="filters = {}"
         />
-        <div v-else class="dish-grid">
+        <div v-else class="dish-grid dish-grid--compact">
           <DishCard v-for="dish in data.items" :key="dish.id" :dish="dish" />
         </div>
         <div v-if="data && data.total > data.pageSize" class="pagination">

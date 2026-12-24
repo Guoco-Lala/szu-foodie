@@ -50,7 +50,7 @@ npm run dev
 | `tests/e2e-m02/`、`tests/unit/m02.test.ts` | M02，正式流程与接口回归 |
 | `tests/harness/`、`tests/e2e/` | M01，独立契约预览与流程验证 |
 
-探索和抽签共用 `DishFilters`、`filterQuery` 及 `DrawFilters`，前者经 `FilterPanel` 包装。服务器共用 `matchingDishes`，分页只作用于探索结果。路由懒加载，ECharts 跟随榜单加载。401 清理会话与账号缓存并保存完整返回位置。投稿草稿按用户 ID 和投稿 ID 放在当前标签页内存中，重新登录同一账号可继续，刷新页面后需重新填写。
+探索和抽签共用 `DishFilters`、`filterQuery` 及 `DrawFilters`，前者经 `FilterPanel` 包装；预算、楼层和口味标签通过下拉选择，选项来自公开菜品的食堂/楼层/标签接口。服务器共用 `matchingDishes`，分页只作用于探索结果。抽签页隐藏候选清单，开始抽签与「更多筛选」同排；结果和今日已选可进入详情，返回时保留当前筛选、结果和剩余候选。路由懒加载，ECharts 跟随榜单加载。401 清理会话与账号缓存并保存完整返回位置。投稿草稿按用户 ID 和投稿 ID 放在当前标签页内存中，重新登录同一账号可继续，刷新页面后需重新填写。
 
 ## M01 独立预览
 

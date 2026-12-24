@@ -5,7 +5,7 @@
 | 接口 | 权限 | 约定 | 负责人 |
 | --- | --- | --- | --- |
 | POST /auth/register、POST /auth/login、POST /auth/logout、GET /me | 注册登录公开，其他需会话 | 注册仅创建学生，登录及本人查询返回 id、nickname、role | M02 |
-| GET /dishes、GET /dishes/cafeterias、GET /dishes/{id} | 公开 | 仅已通过，详情返回投稿昵称 ownerNickname 和最近一次投稿时间 submittedAt（历史缺失为 null），食堂接口返回已公开菜品的不同食堂名。筛选见抽签契约，越界时返回最后一页，空结果返回第 1 页 | M02 |
+| GET /dishes、GET /dishes/candidates、GET /dishes/cafeterias、GET /dishes/floors、GET /dishes/tags、GET /dishes/{id} | 公开 | 仅已通过，详情返回投稿昵称 ownerNickname 和最近一次投稿时间 submittedAt（历史缺失为 null）。食堂、楼层、标签接口分别返回已公开菜品的不同食堂、楼层和标签值，供下拉筛选使用。筛选见抽签契约，越界时返回最后一页，空结果返回第 1 页 | M02 |
 | POST /images | 学生 | 表单上传图片，返回本人可绑定的 imageId，待审图片只允许本人和审核员访问 | M02 |
 | POST /dishes、PUT /dishes/{id} | 学生 | 新增或原作者修订被驳回项，返回 id、status，保留原 id | M02 |
 | GET /me/submissions | 学生 | 可按 status 筛选本人投稿，默认所有状态，含 reason 和原始投稿字段 | M02 |

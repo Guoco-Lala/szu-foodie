@@ -11,6 +11,7 @@ import EmptyState from '../components/EmptyState.vue'
 import { localTimestamp } from '../features/presentation'
 const route = useRoute()
 const router = useRouter()
+const fromToday = window.history.state?.back?.split(/[?#]/)[0] === '/today'
 const fromRankings = window.history.state?.back?.split(/[?#]/)[0] === '/rankings'
 const catalog = useCatalogStore()
 const session = useSessionStore()
@@ -53,8 +54,11 @@ async function favorite(id: number) {
 <template>
   <div class="detail-page">
     <div class="container">
+      <button v-if="fromToday" class="text-button back-link" type="button" @click="router.back()">
+        ← 返回今天吃什么
+      </button>
       <button
-        v-if="fromRankings"
+        v-else-if="fromRankings"
         class="text-button back-link"
         type="button"
         @click="router.back()"

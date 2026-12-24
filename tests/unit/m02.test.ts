@@ -68,6 +68,10 @@ it('U-C1 完整候选、预算端点、任一标签、分页与收藏隔离', as
     const favorite = '/dishes/candidates' + query + '&favoritesOnly=true'
     expect((await (await api.call(favorite, 'GET', undefined, a)).json()).data.total).toBe(2)
     expect((await (await api.call(favorite, 'GET', undefined, b)).json()).data.total).toBe(0)
+    expect((await (await api.call('/dishes/floors')).json()).data).toEqual(['1 层'])
+    expect((await (await api.call('/dishes/tags')).json()).data).toEqual(
+      expect.arrayContaining(['清淡', '微辣']),
+    )
     expect((await api.call('/dishes?minFen=2000&maxFen=1000')).status).toBe(400)
     expect((await api.call('/dishes?minFen=-1')).status).toBe(400)
     const unified = await api.call('/dishes/candidates', 'GET', undefined, a)

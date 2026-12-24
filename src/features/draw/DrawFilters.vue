@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import CafeteriaSelect from '../../components/CafeteriaSelect.vue'
-import { getCafeterias } from '../../api/catalog'
+import { getCafeterias, getFloors, getTags } from '../../api/catalog'
 import type { DishFilters } from '../../types/foodie'
 
 const props = defineProps<{ modelValue: DishFilters; showFavorites?: boolean }>()
@@ -12,11 +12,41 @@ function update<K extends keyof DishFilters>(key: K, value: DishFilters[K]) {
 }
 
 const cafeteriaOptions = ref<string[]>([])
+const floorOptions = ref<string[]>([])
+const tagOptions = ref<string[]>([])
 onMounted(async () => {
-  cafeteriaOptions.value = await getCafeterias().catch(() => [])
+  const [cafeterias, floors, tags] = await Promise.all([
+    getCafeterias().catch(() => []),
+    getFloors().catch(() => []),
+    getTags().catch(() => []),
+  ])
+  cafeteriaOptions.value = cafeterias
+  floorOptions.value = floors
+  tagOptions.value = tags
 })
 
 const expanded = ref(false)
+const budgetValues = computed(() => {
+  const values = Array.from({ length: 20 }, (_, index) => (index + 1) * 5)
+  for (const fen of [props.modelValue.minFen, props.modelValue.maxFen]) {
+    if (fen !== undefined) {
+      const yuan = fen / 100
+      if (!values.includes(yuan)) values.push(yuan)
+    }
+  }
+  return values.sort((a, b) => a - b)
+})
+const floorValues = computed(() => {
+  const values = [...floorOptions.value]
+  if (props.modelValue.floor && !values.includes(props.modelValue.floor))
+    values.unshift(props.modelValue.floor)
+  return values
+})
+const tagValues = computed(() => {
+  const values = [...tagOptions.value]
+  for (const tag of props.modelValue.tags ?? []) if (!values.includes(tag)) values.unshift(tag)
+  return values
+})
 const chips = computed(() => {
   const { q, cafeteria, floor, minFen, maxFen } = props.modelValue
   return [
@@ -33,29 +63,29 @@ function removeTag(tag: string) {
     props.modelValue.tags?.filter((t) => t !== tag),
   )
 }
-function text(event: Event, key: 'q' | 'floor') {
-  if (event.target instanceof HTMLInputElement) update(key, event.target.value)
+function text(event: Event) {
+  if (event.target instanceof HTMLInputElement) update('q', event.target.value)
 }
-
-function tags(event: Event) {
-  if (!(event.target instanceof HTMLInputElement)) return
-  update(
-    'tags',
-    event.target.value
-      .split(/[,，、]/)
-      .map((tag) => tag.trim())
-      .filter(Boolean),
-  )
+function addTag(event: Event) {
+  if (!(event.target instanceof HTMLSelectElement)) return
+  const value = event.target.value
+  event.target.value = ''
+  if (!value || props.modelValue.tags?.includes(value)) return
+  update('tags', [...(props.modelValue.tags ?? []), value])
 }
-
 function favorites(event: Event) {
   if (event.target instanceof HTMLInputElement) update('favoritesOnly', event.target.checked)
 }
-
-function price(event: Event, key: 'minFen' | 'maxFen') {
-  const input = event.target
-  if (!(input instanceof HTMLInputElement) || !input.validity.valid) return
-  update(key, input.value === '' ? undefined : Math.round(input.valueAsNumber * 100))
+function budget(event: Event, key: 'minFen' | 'maxFen') {
+  if (!(event.target instanceof HTMLSelectElement)) return
+  const value = event.target.value
+  update(key, value === '' ? undefined : Math.round(Number(value) * 100))
+}
+function floor(event: Event) {
+  if (event.target instanceof HTMLSelectElement) update('floor', event.target.value || undefined)
+}
+function yuanLabel(value: number) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2)
 }
 </script>
 
@@ -66,7 +96,7 @@ function price(event: Event, key: 'minFen' | 'maxFen') {
         :value="modelValue.q"
         placeholder="搜索菜名"
         @keydown.enter="($event.target as HTMLInputElement).blur()"
-        @change="text($event, 'q')"
+        @change="text"
     /></label>
     <label
       >食堂<CafeteriaSelect
@@ -77,21 +107,27 @@ function price(event: Event, key: 'minFen' | 'maxFen') {
     /></label>
 
     <label
-      >最低预算（元）<input
-        type="number"
-        min="0"
-        step="0.01"
-        :value="modelValue.minFen === undefined ? '' : modelValue.minFen / 100"
-        @change="price($event, 'minFen')"
-    /></label>
+      >最低预算（元）<select
+        :value="modelValue.minFen === undefined ? '' : String(modelValue.minFen / 100)"
+        @change="budget($event, 'minFen')"
+      >
+        <option value="">不限</option>
+        <option v-for="value in budgetValues" :key="value" :value="String(value)">
+          ¥{{ yuanLabel(value) }}
+        </option>
+      </select></label
+    >
     <label
-      >最高预算（元）<input
-        type="number"
-        min="0"
-        step="0.01"
-        :value="modelValue.maxFen === undefined ? '' : modelValue.maxFen / 100"
-        @change="price($event, 'maxFen')"
-    /></label>
+      >最高预算（元）<select
+        :value="modelValue.maxFen === undefined ? '' : String(modelValue.maxFen / 100)"
+        @change="budget($event, 'maxFen')"
+      >
+        <option value="">不限</option>
+        <option v-for="value in budgetValues" :key="value" :value="String(value)">
+          ¥{{ yuanLabel(value) }}
+        </option>
+      </select></label
+    >
     <label v-if="showFavorites" class="m01-check"
       ><input
         type="checkbox"
@@ -99,22 +135,30 @@ function price(event: Event, key: 'minFen' | 'maxFen') {
         @change="favorites"
       />仅收藏</label
     >
-    <button
-      type="button"
-      class="more-filters"
-      :aria-expanded="expanded"
-      @click="expanded = !expanded"
-    >
-      更多筛选 {{ expanded ? '⌃' : '⌄' }}
-    </button>
+    <div class="filter-actions">
+      <button
+        type="button"
+        class="more-filters"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        更多筛选 {{ expanded ? '⌃' : '⌄' }}
+      </button>
+      <slot name="actions" />
+    </div>
     <div v-if="expanded" class="extra-filters">
-      <label>楼层<input :value="modelValue.floor" @change="text($event, 'floor')" /></label>
       <label
-        >口味标签<input
-          :value="modelValue.tags?.join('、')"
-          placeholder="例如 微辣、清淡"
-          @change="tags"
-      /></label>
+        >楼层<select :value="modelValue.floor ?? ''" @change="floor">
+          <option value="">不限</option>
+          <option v-for="value in floorValues" :key="value" :value="value">{{ value }}</option>
+        </select></label
+      >
+      <label
+        >口味标签<select value="" @change="addTag">
+          <option value="">选择标签</option>
+          <option v-for="value in tagValues" :key="value" :value="value">{{ value }}</option>
+        </select></label
+      >
     </div>
   </div>
   <div class="filter-chips">
@@ -155,8 +199,17 @@ function price(event: Event, key: 'minFen' | 'maxFen') {
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+.filter-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
 .more-filters {
   align-self: end;
   min-height: 40px;
+  white-space: nowrap;
 }
 </style>

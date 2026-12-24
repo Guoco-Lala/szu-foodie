@@ -173,6 +173,30 @@ export function fixtureRoutes(db: Database, allowReset = false) {
         .map((row) => row.cafeteria),
     )
   })
+  router.get('/dishes/floors', (_req, res) => {
+    send(
+      res,
+      db
+        .prepare(
+          "SELECT DISTINCT floor FROM dishes WHERE status = 'APPROVED' AND floor IS NOT NULL AND floor <> '' ORDER BY floor",
+        )
+        .all()
+        .map((row) => row.floor),
+    )
+  })
+  router.get('/dishes/tags', (_req, res) => {
+    const rows = db.prepare("SELECT tags FROM dishes WHERE status = 'APPROVED'").all()
+    const tags = rows.flatMap((row) => {
+      const parsed: unknown = JSON.parse(String(row.tags ?? '[]'))
+      return Array.isArray(parsed)
+        ? parsed.filter((tag): tag is string => typeof tag === 'string' && tag.trim() !== '')
+        : []
+    })
+    send(
+      res,
+      [...new Set(tags.map((tag) => tag.trim()))].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN')),
+    )
+  })
   router.get('/dishes/:id', (req, res) => {
     const id = positiveId(req.params.id, '菜品编号')
     const row = db.prepare("SELECT * FROM dishes WHERE id = ? AND status = 'APPROVED'").get(id)
