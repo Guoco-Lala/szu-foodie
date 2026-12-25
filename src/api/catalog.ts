@@ -35,11 +35,12 @@ export function getDishes(
   page = 1,
   signal?: AbortSignal,
   sort = 'default',
+  pageSize = 6,
 ) {
   const query = filterQuery(filters)
   if (meal) query.set('meal', meal)
   query.set('page', String(page))
-  query.set('pageSize', '6')
+  query.set('pageSize', String(pageSize))
   query.set('sort', sort)
   return request(`/dishes?${query}`, pageSchema(dishSchema), { signal, handleUnauthorized: false })
 }
@@ -61,9 +62,14 @@ export function getFavorites() {
 export function setFavorite(id: number, favorite: boolean) {
   return request(`/me/favorites/${id}`, z.null(), { method: favorite ? 'PUT' : 'DELETE' })
 }
-export function getSubmissions(page = 1, signal?: AbortSignal, status?: Submission['status']) {
+export function getSubmissions(
+  page = 1,
+  signal?: AbortSignal,
+  status?: Submission['status'],
+  pageSize = 20,
+) {
   return request(
-    `/me/submissions?page=${page}${status ? '&status=' + status : ''}`,
+    `/me/submissions?page=${page}&pageSize=${pageSize}${status ? '&status=' + status : ''}`,
     pageSchema(submissionSchema),
     { signal },
   )

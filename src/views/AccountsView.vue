@@ -214,7 +214,7 @@ async function submit() {
 </template>
 <style scoped>
 .accounts {
-  padding-block: 44px 80px;
+  padding-block: var(--page-title-top) 80px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -236,8 +236,12 @@ small {
   gap: 10px;
   flex-wrap: wrap;
 }
+.accounts > p {
+  margin: 0.5rem 0 0;
+  line-height: 1.6;
+}
 .accounts > .tools {
-  margin: 24px 0;
+  margin: var(--page-title-bottom) 0 24px;
 }
 button,
 input,
@@ -264,11 +268,14 @@ button:disabled {
   align-items: center;
   padding: 18px;
   gap: 14px;
-  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 0;
   font-size: 15px;
 }
 .head {
-  background: var(--sand);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
 }
 b {
   display: none;

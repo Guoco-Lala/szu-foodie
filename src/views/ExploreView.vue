@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListPagination, { pageSizes } from '../components/ListPagination.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DishCard from '../components/DishCard.vue'
@@ -17,6 +18,8 @@ const session = useSessionStore()
 const initialFilters = readFilterQuery(new URL(route.fullPath, window.location.origin).searchParams)
 if (session.role !== 'STUDENT') delete initialFilters.favoritesOnly
 const filters = ref<DishFilters>(initialFilters)
+const requestedSize = Number(route.query.pageSize)
+const pageSize = ref(pageSizes.includes(requestedSize) ? requestedSize : pageSizes[0])
 const requestedPage = Number(route.query.page)
 const page = ref(Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1)
 const sort = ref(
@@ -45,7 +48,14 @@ watch(
   { deep: true },
 )
 watch(
-  [filters, sort, page, refresh, () => filters.value.favoritesOnly && catalog.favoritesRevision],
+  [
+    filters,
+    sort,
+    page,
+    pageSize,
+    refresh,
+    () => filters.value.favoritesOnly && catalog.favoritesRevision,
+  ],
   async (_, __, cleanup) => {
     const controller = new AbortController()
     const { signal } = controller
@@ -55,12 +65,19 @@ watch(
     error.value = ''
     const location = {
       path: '/explore',
-      query: { ...drawQuery.value, sort: sort.value, page: page.value },
+      query: { ...drawQuery.value, sort: sort.value, pageSize: pageSize.value, page: page.value },
     }
     void router.replace(location)
     if (rangeError.value) return
     try {
-      const result = await getDishes(filters.value, undefined, page.value, signal, sort.value)
+      const result = await getDishes(
+        filters.value,
+        undefined,
+        page.value,
+        signal,
+        sort.value,
+        pageSize.value,
+      )
       if (signal.aborted) return
       if (result.page !== page.value) {
         page.value = result.page
@@ -139,24 +156,12 @@ watch(
         <div v-else class="dish-grid dish-grid--compact">
           <DishCard v-for="dish in data.items" :key="dish.id" :dish="dish" />
         </div>
-        <div v-if="data && data.total > data.pageSize" class="pagination">
-          <button
-            class="button secondary small"
-            type="button"
-            :disabled="page === 1 || isLoading"
-            @click="page -= 1"
-          >
-            上一页</button
-          ><span>第 {{ page }} / {{ Math.ceil(data.total / data.pageSize) }} 页</span
-          ><button
-            class="button secondary small"
-            type="button"
-            :disabled="page * data.pageSize >= data.total || isLoading"
-            @click="page += 1"
-          >
-            下一页
-          </button>
-        </div>
+        <ListPagination
+          v-if="data"
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          :total="data.total"
+        />
       </div>
     </section>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListPagination, { pageSizes } from '../components/ListPagination.vue'
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSessionStore } from '../stores/session'
@@ -10,6 +11,21 @@ import type { MyRating } from '../types/foodie'
 import DishCard from '../components/DishCard.vue'
 const session = useSessionStore()
 const catalog = useCatalogStore()
+const favoritePage = ref(1)
+const favoriteSize = ref(pageSizes[0])
+const visibleFavorites = computed(() => {
+  const start = (favoritePage.value - 1) * favoriteSize.value
+  return catalog.favorites.slice(start, start + favoriteSize.value)
+})
+watch(
+  () => catalog.favorites.length,
+  (count) => {
+    favoritePage.value = Math.min(
+      favoritePage.value,
+      Math.max(1, Math.ceil(count / favoriteSize.value)),
+    )
+  },
+)
 const ratings = ref<MyRating[]>([])
 const ratingPage = ref(1)
 const ratingTotal = ref(0)
@@ -110,13 +126,18 @@ onMounted(load)
             <RouterLink class="text-link" to="/explore">去发现更多 ↗</RouterLink>
           </div>
           <div v-if="catalog.favorites.length" class="dish-grid dish-grid--compact">
-            <DishCard v-for="dish in catalog.favorites" :key="dish.id" :dish="dish" />
+            <DishCard v-for="dish in visibleFavorites" :key="dish.id" :dish="dish" />
           </div>
           <div v-else class="profile-empty">
             <h3>还没有收藏</h3>
             <p>看到喜欢的菜，点一下卡片上的心形标记吧。</p>
             <RouterLink class="button secondary" to="/explore">去逛逛</RouterLink>
           </div>
+          <ListPagination
+            v-model:page="favoritePage"
+            v-model:page-size="favoriteSize"
+            :total="catalog.favorites.length"
+          />
         </section>
         <section v-if="active === 'ratings'" id="ratings">
           <div class="profile-section-heading">
