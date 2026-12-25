@@ -214,6 +214,7 @@ const matchedFilters = computed(() => {
       <div class="m01-stack">
         <section
           v-if="result"
+          :key="result.id"
           ref="resultPanel"
           tabindex="-1"
           class="m01-card m01-result"
