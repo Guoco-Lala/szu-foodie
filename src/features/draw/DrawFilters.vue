@@ -4,7 +4,11 @@ import CafeteriaSelect from '../../components/CafeteriaSelect.vue'
 import { getCafeterias, getFloors, getTags } from '../../api/catalog'
 import type { DishFilters } from '../../types/foodie'
 
-const props = defineProps<{ modelValue: DishFilters; showFavorites?: boolean }>()
+const props = defineProps<{
+  modelValue: DishFilters
+  showFavorites?: boolean
+  hideBasic?: boolean
+}>()
 const emit = defineEmits<{ 'update:modelValue': [value: DishFilters] }>()
 
 function update<K extends keyof DishFilters>(key: K, value: DishFilters[K]) {
@@ -91,50 +95,52 @@ function yuanLabel(value: number) {
 
 <template>
   <div class="m01-fields">
-    <label
-      >关键词<input
-        :value="modelValue.q"
-        placeholder="搜索菜名"
-        @keydown.enter="($event.target as HTMLInputElement).blur()"
-        @change="text"
-    /></label>
-    <label
-      >食堂<CafeteriaSelect
-        :model-value="modelValue.cafeteria ?? ''"
-        :options="cafeteriaOptions"
-        placeholder="全部食堂"
-        @update:model-value="update('cafeteria', $event)"
-    /></label>
+    <template v-if="!hideBasic">
+      <label
+        >关键词<input
+          :value="modelValue.q"
+          placeholder="搜索菜名"
+          @keydown.enter="($event.target as HTMLInputElement).blur()"
+          @change="text"
+      /></label>
+      <label
+        >食堂<CafeteriaSelect
+          :model-value="modelValue.cafeteria ?? ''"
+          :options="cafeteriaOptions"
+          placeholder="全部食堂"
+          @update:model-value="update('cafeteria', $event)"
+      /></label>
 
-    <label
-      >最低预算（元）<select
-        :value="modelValue.minFen === undefined ? '' : String(modelValue.minFen / 100)"
-        @change="budget($event, 'minFen')"
+      <label
+        >最低预算（元）<select
+          :value="modelValue.minFen === undefined ? '' : String(modelValue.minFen / 100)"
+          @change="budget($event, 'minFen')"
+        >
+          <option value="">不限</option>
+          <option v-for="value in budgetValues" :key="value" :value="String(value)">
+            ¥{{ yuanLabel(value) }}
+          </option>
+        </select></label
       >
-        <option value="">不限</option>
-        <option v-for="value in budgetValues" :key="value" :value="String(value)">
-          ¥{{ yuanLabel(value) }}
-        </option>
-      </select></label
-    >
-    <label
-      >最高预算（元）<select
-        :value="modelValue.maxFen === undefined ? '' : String(modelValue.maxFen / 100)"
-        @change="budget($event, 'maxFen')"
+      <label
+        >最高预算（元）<select
+          :value="modelValue.maxFen === undefined ? '' : String(modelValue.maxFen / 100)"
+          @change="budget($event, 'maxFen')"
+        >
+          <option value="">不限</option>
+          <option v-for="value in budgetValues" :key="value" :value="String(value)">
+            ¥{{ yuanLabel(value) }}
+          </option>
+        </select></label
       >
-        <option value="">不限</option>
-        <option v-for="value in budgetValues" :key="value" :value="String(value)">
-          ¥{{ yuanLabel(value) }}
-        </option>
-      </select></label
-    >
-    <label v-if="showFavorites" class="m01-check"
-      ><input
-        type="checkbox"
-        :checked="modelValue.favoritesOnly"
-        @change="favorites"
-      />仅收藏</label
-    >
+      <label v-if="showFavorites" class="m01-check"
+        ><input
+          type="checkbox"
+          :checked="modelValue.favoritesOnly"
+          @change="favorites"
+        />仅收藏</label
+      >
+    </template>
     <div class="filter-actions">
       <button
         type="button"

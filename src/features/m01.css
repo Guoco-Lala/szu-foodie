@@ -154,10 +154,17 @@
   gap: 1rem;
   align-items: start;
 }
-.m01-filter summary {
+.m01-filter .preferences-toggle {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 0;
   font-weight: 700;
   cursor: pointer;
   margin-bottom: 0.7rem;
+}
+.preferences-toggle span {
+  font-size: 0.8em;
 }
 .m01-fields {
   display: grid;
