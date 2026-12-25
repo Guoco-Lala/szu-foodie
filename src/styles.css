@@ -3,6 +3,8 @@
   --ink-soft: #486581;
   --blue: #1976d2;
   --teal: #1d9a8a;
+  --page-title-top: 26px;
+  --page-title-bottom: 12px;
   --sand: #f7f5ef;
   --paper: #fff;
   --line: #d9e2ec;
@@ -436,26 +438,26 @@ main.page-shell {
   --color-surface: var(--paper);
 }
 .page-hero {
-  padding: 75px 0 65px;
+  padding: var(--page-title-top) 0 var(--page-title-bottom);
   background: var(--sand);
 }
-.page-hero.compact {
-  padding-bottom: 46px;
-}
 .page-hero-inner h1 {
-  font-size: clamp(42px, 6vw, 68px);
-  margin-bottom: 14px;
+  margin: 0;
 }
-.page-hero-inner > p:last-child {
+.page-hero-inner > p {
+  margin: 0.5rem 0 0;
+  line-height: 1.6;
   color: var(--ink-soft);
   font-size: 16px;
+}
+.page-hero + .section {
+  padding-top: 0;
 }
 .explore-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   align-items: start;
-  padding-top: 25px;
 }
 .filter-panel {
   background: white;
@@ -1004,45 +1006,27 @@ legend strong {
   border: 1px solid var(--line);
   background: white;
 }
-.submission-list {
-  display: grid;
-  gap: 13px;
-}
-.submission-item {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  background: white;
-  border: 1px solid var(--line);
-  padding: 15px;
-}
-.submission-item .dish-photo {
-  --dish-photo-width: 105px;
-  flex: none;
+.submission-item .dish-card-heading {
+  min-height: 40px;
 }
 .submission-info {
-  flex: 1;
-  min-width: 0;
-}
-.submission-title {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-.submission-title h3 {
-  margin: 0;
-}
-.submission-info > p {
-  color: var(--ink-soft);
-  font-size: 12px;
-  margin: 8px 0;
-}
-.submission-info small {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 12px;
 }
+.submission-info time,
 .submission-reason {
-  color: #b96262 !important;
+  width: 100%;
+}
+.submission-reason {
+  margin: 0;
+  color: #b34c4c;
 }
 .status {
   padding: 5px 8px;
@@ -1060,16 +1044,11 @@ legend strong {
   background: #e4f3f0;
   color: #16786e;
 }
-.submission-arrow {
-  color: var(--blue);
-  padding: 10px;
-}
 .publish-layout {
   display: grid;
   grid-template-columns: 1fr 280px;
   gap: 75px;
   align-items: start;
-  padding-top: 30px;
 }
 .publish-form {
   background: white;
@@ -1448,12 +1427,6 @@ legend strong {
     flex-direction: column;
     gap: 8px;
   }
-  .page-hero {
-    padding: 57px 0 42px;
-  }
-  .explore-layout {
-    padding-top: 0;
-  }
   .results-toolbar h2 {
     font-size: 27px;
   }
@@ -1487,18 +1460,6 @@ legend strong {
   }
   .profile-stats a {
     font-size: 12px;
-  }
-  .submission-item {
-    align-items: start;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .submission-item .dish-photo {
-    --dish-photo-width: 82px;
-  }
-  .submission-item .button {
-    margin-left: 94px;
-    margin-top: -32px;
   }
   .form-grid {
     grid-template-columns: 1fr;
@@ -1619,7 +1580,7 @@ button:disabled {
 .app-shell .m01-page {
   max-width: 1180px;
   margin: 0 auto;
-  padding-top: 60px;
+  padding-top: var(--page-title-top);
   padding-bottom: 80px;
 }
 .app-shell .m01-heading h1 {
@@ -1653,7 +1614,7 @@ button:disabled {
     padding: 22px;
   }
   .app-shell .m01-page {
-    padding: 40px 16px;
+    padding: var(--page-title-top) 16px 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1800,13 +1761,13 @@ button:disabled {
   padding: 48px 0;
 }
 .app-shell .ranking-page {
-  padding: 26px 0 44px;
+  padding: var(--page-title-top) 0 44px;
 }
 .app-shell .ranking-page h1 {
   font-size: 38px;
 }
-.ranking-page .m01-heading {
-  margin-bottom: 12px;
+.app-shell .m01-heading {
+  margin-bottom: var(--page-title-bottom);
 }
 .ranking-page .m01-rank-filter {
   margin-bottom: 16px;
@@ -1839,6 +1800,8 @@ button:disabled {
 
 /* 发现页和收藏页使用更紧凑的菜卡网格，桌面约缩小到原卡片面积的一半。 */
 .dish-grid.dish-grid--compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-wrap: anywhere;
   gap: 18px;
 }
 .dish-grid.dish-grid--compact .dish-card-body {
@@ -1873,14 +1836,8 @@ button:disabled {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-@media (max-width: 900px) {
-  .dish-grid.dish-grid--compact {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 @media (max-width: 560px) {
   .dish-grid.dish-grid--compact {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
 }

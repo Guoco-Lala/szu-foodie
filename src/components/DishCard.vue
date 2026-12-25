@@ -6,7 +6,7 @@ import DishPhoto from './DishPhoto.vue'
 import { useCatalogStore } from '../stores/catalog'
 import { useSessionStore } from '../stores/session'
 import { errorMessage } from '../api/request'
-defineProps<{ dish: DishSummary }>()
+defineProps<{ dish: DishSummary; unpublished?: boolean }>()
 const catalog = useCatalogStore()
 const session = useSessionStore()
 const router = useRouter()
@@ -27,15 +27,22 @@ async function favorite(id: number) {
 </script>
 <template>
   <article class="dish-card">
-    <RouterLink class="dish-image-wrap" :to="`/dishes/${dish.id}`" :aria-label="`查看${dish.name}`">
+    <DishPhoto v-if="unpublished" :src="dish.imageUrl" :alt="dish.name" />
+    <RouterLink
+      v-else
+      class="dish-image-wrap"
+      :to="`/dishes/${dish.id}`"
+      :aria-label="`查看${dish.name}`"
+    >
       <DishPhoto :src="dish.imageUrl" />
     </RouterLink>
     <div class="dish-card-body">
       <div class="dish-card-heading">
-        <RouterLink :to="`/dishes/${dish.id}`"
+        <h3 v-if="unpublished">{{ dish.name }}</h3>
+        <RouterLink v-else :to="`/dishes/${dish.id}`"
           ><h3>{{ dish.name }}</h3></RouterLink
         ><button
-          v-if="session.role !== 'ADMIN'"
+          v-if="!unpublished && session.role !== 'ADMIN'"
           class="heart-button"
           :class="{ active: catalog.isFavorite(dish.id) }"
           type="button"
@@ -53,6 +60,7 @@ async function favorite(id: number) {
         ><span class="dish-tag">{{ dish.tags.join(' · ') }}</span>
       </div>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+      <slot />
     </div>
   </article>
 </template>

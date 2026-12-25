@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <div class="page-shell">
-    <section class="page-hero compact">
+    <section class="page-hero">
       <div class="container page-hero-inner">
         <h1>{{ isAdminEdit ? '编辑菜品' : editId ? '修改这道好菜' : '投稿一道好菜' }}</h1>
         <p v-if="!isAdminEdit">你的一次分享，可能会成为同学下一餐的答案。</p>

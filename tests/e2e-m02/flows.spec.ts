@@ -123,7 +123,11 @@ test('F2 正式投稿、图片、驳回、修改、通过与公开候选', async
   await expect(page.locator('.dish-card').first()).toContainText('鱼片粥')
   await page.getByRole('button', { name: '下一页', exact: true }).click()
   await page.reload()
-  await expect(page.getByText('第 2 / 2 页')).toBeVisible()
+  await expect(page.getByRole('button', { name: '第 2 页' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(page.getByRole('button', { name: '上一页' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: '排序', exact: true })).toHaveValue('priceAsc')
   await admin.getByRole('button', { name: '已通过', exact: true }).click()
   await admin.getByRole('button').filter({ hasText: 'F2 滑蛋饭' }).click()
@@ -177,7 +181,16 @@ test('F4 收藏取消、账号隔离、登录回跳、刷新与角色守卫', as
   await expect(page.getByRole('button', { name: '取消收藏 ♡', exact: true })).toBeVisible()
   await page.goto('/admin/reviews')
   await expect(page).toHaveURL('/forbidden')
-  await page.getByRole('button', { name: '退出', exact: true }).click()
+  const exit = page.getByRole('button', { name: '退出', exact: true })
+  await exit.click()
+  const dialog = page.getByRole('dialog', { name: '确认退出登录？' })
+  await expect(dialog).toContainText('学生甲')
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(exit).toBeFocused()
+  await expect(page).toHaveURL('/forbidden')
+  await exit.click()
+  await dialog.getByRole('button', { name: '确认退出' }).click()
+  await expect(page).toHaveURL('/')
   await page.goto('/today?meal=DINNER&favoritesOnly=true')
   await login(page, '学生丙')
   await expect(page.getByText('当前没有符合条件的菜品。试着调整预算或口味。')).toBeVisible()
@@ -415,7 +428,7 @@ test('F-01、U-02：匿名收藏查询收敛，登录续做，会话失效只请
       privateRequests += 1
     }
   })
-  await page.goto('/explore?meal=DINNER&favoritesOnly=true')
+  await page.goto('/explore?meal=DINNER&favoritesOnly=true&page=2')
   await expect(page.getByRole('heading', { name: '香辣拌面' })).toBeVisible()
   await expect(page).not.toHaveURL(/favoritesOnly/)
   await expect(page.getByRole('checkbox', { name: '仅收藏' })).toHaveCount(0)
@@ -442,9 +455,9 @@ test('U-05、U-06：修正目录越界页码，错误预算不发送请求或显
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/api/v1/dishes') catalogRequests += 1
   })
-  const response = await page.request.get('/api/v1/dishes?pageSize=6')
+  const response = await page.request.get('/api/v1/dishes?pageSize=4')
   const { total } = (await response.json()).data
-  const lastPage = Math.ceil(total / 6)
+  const lastPage = Math.ceil(total / 4)
   await page.goto('/explore?meal=DINNER&page=999999')
   await expect(page).toHaveURL(new RegExp(`page=${lastPage}$`))
   await expect(page.getByText(/第 999999/)).toHaveCount(0)
@@ -619,12 +632,83 @@ test('个人中心按需加载', async ({ page }) => {
   expect(requests).toBe(0)
   const nav = page.locator('.profile-stats')
   await nav.getByText('我的投稿').click()
-  await page.locator('#submissions select').selectOption('APPROVED')
+  await page.getByLabel('投稿状态').selectOption('APPROVED')
   await expect(page.locator('.submission-item').first()).toBeVisible()
   await expect(page.locator('.submission-item .status:not(.approved)')).toHaveCount(0)
   await nav.getByText('我的收藏').click()
   await expect(page.locator('#submissions')).toHaveCount(0)
   await nav.getByText('我的投稿').click()
-  await expect(page.locator('#submissions select')).toHaveValue('APPROVED')
+  await expect(page.getByLabel('投稿状态')).toHaveValue('APPROVED')
   expect(requests).toBe(2)
+})
+
+test('目录、投稿和收藏共用数字分页，末页取消收藏后回退', async ({ page }) => {
+  await page.goto('/profile#submissions')
+  await login(page, '学生甲')
+  const pager = page.getByRole('navigation', { name: '列表分页' })
+  const size = pager.getByLabel('每页条数')
+  await expect(page.locator('.submission-item.dish-card')).toHaveCount(4)
+  await expect(size.locator('option')).toHaveText(['4', '8', '12', '16', '20'])
+  const columns = () =>
+    page
+      .locator('.dish-grid--compact')
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  expect(await columns()).toBe(4)
+  await page.setViewportSize({ width: 768, height: 900 })
+  expect(await columns()).toBe(2)
+  await page.setViewportSize({ width: 360, height: 760 })
+  expect(await columns()).toBe(2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await pager.getByRole('button', { name: '第 2 页' }).click()
+  await expect(page.locator('.submission-item').first()).toBeVisible()
+  await size.selectOption('8')
+  await expect(page.locator('.submission-item').nth(5)).toBeVisible()
+  await expect(pager.locator('[aria-current]')).toHaveText('1')
+
+  await page.goto('/explore')
+  await expect(page.locator('.dish-card')).toHaveCount(4)
+  await size.selectOption('20')
+  await expect(page.locator('.dish-card').nth(5)).toBeVisible()
+  await page.reload()
+  await expect(size).toHaveValue('20')
+
+  const response = await page.request.get('/api/v1/dishes?pageSize=5')
+  const { items } = (await response.json()).data
+  await page.route('**/api/v1/me/favorites', async (route) => {
+    await route.fulfill({
+      json: { data: { items, page: 1, pageSize: items.length, total: items.length }, message: '' },
+    })
+  })
+  await page.route('**/api/v1/me/favorites/*', async (route) => {
+    items.pop()
+    await route.fulfill({ json: { data: null, message: '' } })
+  })
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.goto('/profile#favorites')
+  await expect(page.locator('.dish-card')).toHaveCount(4)
+  await expect(pager.evaluate((el) => el.scrollWidth <= el.clientWidth)).resolves.toBe(true)
+  await pager.getByRole('button', { name: '下一页' }).click()
+  await expect(page.locator('.dish-card')).toHaveCount(1)
+  await page.getByRole('button', { name: /^取消收藏/ }).click()
+  await expect(page.locator('.dish-card')).toHaveCount(4)
+  await expect(pager).toHaveCount(0)
+})
+
+test('长目录显示首尾页和省略号，窄屏可直接跳到末页', async ({ page }) => {
+  await page.route('**/api/v1/dishes?*', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.data.total = 408
+    json.data.page = Number(new URL(route.request().url()).searchParams.get('page'))
+    await route.fulfill({ response, json })
+  })
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.goto('/explore')
+  const pager = page.getByRole('navigation', { name: '列表分页' })
+  await expect(pager.getByText('…')).toHaveCount(1)
+  await pager.getByLabel('第 102 页').click()
+  await expect(pager.locator('[aria-current]')).toHaveText('102')
+  await pager.getByLabel('上一页').click()
+  await expect(pager.locator('[aria-current]')).toHaveText('101')
+  expect(await pager.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })

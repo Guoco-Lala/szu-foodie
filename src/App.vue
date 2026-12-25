@@ -7,15 +7,26 @@ const router = useRouter()
 const route = useRoute()
 const session = useSessionStore()
 
+const logoutDialog = ref<HTMLDialogElement>()
+const signingOut = ref(false)
 const logoutError = ref('')
 
+function cancelLogout() {
+  if (!signingOut.value) logoutDialog.value?.close()
+}
+
 async function signOut() {
+  if (signingOut.value) return
+  signingOut.value = true
   logoutError.value = ''
   try {
     await session.logout()
+    logoutDialog.value?.close()
     await router.push('/')
   } catch {
     logoutError.value = '退出失败，请重试。'
+  } finally {
+    signingOut.value = false
   }
 }
 </script>
@@ -102,7 +113,8 @@ async function signOut() {
             v-if="session.isLoggedIn"
             class="text-button"
             type="button"
-            @click="signOut"
+            @click="logoutDialog?.showModal()"
+            aria-haspopup="dialog"
             title="退出"
             aria-label="退出"
           >
@@ -113,8 +125,42 @@ async function signOut() {
         </nav>
       </div>
     </header>
-    <p v-if="logoutError" class="container form-error" role="alert">{{ logoutError }}</p>
-    <main :class="{ 'page-shell': ['/today', '/rankings', '/admin/reviews'].includes(route.path) }">
+    <dialog
+      ref="logoutDialog"
+      class="logout-dialog"
+      aria-labelledby="logout-title"
+      aria-describedby="logout-description"
+      @cancel.prevent="cancelLogout"
+      @click.self="cancelLogout"
+      @close="logoutError = ''"
+    >
+      <div>
+        <h2 id="logout-title">确认退出登录？</h2>
+        <p id="logout-description">将退出当前账号「{{ session.nickname }}」并返回首页。</p>
+        <p v-if="logoutError" class="form-error" role="alert">{{ logoutError }}</p>
+        <div class="logout-actions">
+          <button
+            type="button"
+            class="button secondary"
+            autofocus
+            :disabled="signingOut"
+            @click="cancelLogout"
+          >
+            取消
+          </button>
+          <button type="button" class="button primary" :disabled="signingOut" @click="signOut">
+            {{ signingOut ? '正在退出…' : '确认退出' }}
+          </button>
+        </div>
+      </div>
+    </dialog>
+    <main
+      :class="{
+        'page-shell': ['/today', '/rankings', '/admin/reviews', '/admin/accounts'].includes(
+          route.path,
+        ),
+      }"
+    >
       <RouterView v-slot="{ Component }">
         <component :is="Component" :key="route.path === '/publish' ? route.fullPath : route.path" />
       </RouterView>
@@ -144,3 +190,40 @@ async function signOut() {
     </footer>
   </div>
 </template>
+
+<style scoped>
+.logout-dialog {
+  width: min(400px, 100% - 32px);
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.logout-dialog::backdrop {
+  background: #102a4366;
+}
+.logout-dialog > div {
+  padding: 26px;
+}
+.logout-dialog h2 {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+#logout-description {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.logout-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+.logout-actions button {
+  padding: 12px 18px;
+  font-size: 14px;
+}
+</style>
