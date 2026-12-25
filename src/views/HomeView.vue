@@ -15,7 +15,7 @@ async function load() {
     featured.value = [
       ...items.filter((dish) => dish.imageUrl),
       ...items.filter((dish) => !dish.imageUrl),
-    ].slice(0, 3)
+    ].slice(0, 4)
   } catch (cause) {
     error.value = errorMessage(cause)
   }
@@ -55,7 +55,7 @@ onMounted(load)
         <p v-if="error" role="alert">
           {{ error }} <button class="text-button" @click="load">重试</button>
         </p>
-        <div class="dish-grid home-dish-grid">
+        <div class="dish-grid dish-grid--compact">
           <DishCard v-for="dish in featured" :key="dish.id" :dish="dish" />
         </div>
       </div>

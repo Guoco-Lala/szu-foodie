@@ -712,3 +712,26 @@ test('长目录显示首尾页和省略号，窄屏可直接跳到末页', async
   await expect(pager.locator('[aria-current]')).toHaveText('101')
   expect(await pager.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
+
+test('开始抽签和连续两次换一道均播放揭盖动画', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/today')
+  await login(page, '学生甲')
+  await page.evaluate(() => {
+    document.addEventListener('animationstart', (event) => {
+      if (event.animationName === 'uncover') {
+        const root = document.documentElement
+        root.dataset.reveals = String(Number(root.dataset.reveals || 0) + 1)
+      }
+    })
+  })
+  for (let i = 1; i <= 3; i++) {
+    await page.getByRole('button', { name: i === 1 ? '开始抽签' : '换一道', exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-reveals', String(i))
+    await page
+      .locator('.cloche')
+      .evaluate((el) =>
+        Promise.all(el.getAnimations().map((a) => a.finished.then(() => undefined))),
+      )
+  }
+})

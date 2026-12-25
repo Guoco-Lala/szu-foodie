@@ -110,7 +110,6 @@ button {
   font-size: 13px;
 }
 .text-button,
-.clear-button,
 .switch-auth {
   border: 0;
   background: transparent;
@@ -467,7 +466,7 @@ main.page-shell {
 .filter-heading {
   display: flex;
   justify-content: space-between;
-  align-items: start;
+  align-items: center;
   margin-bottom: 23px;
 }
 .filter-heading h2 {
@@ -477,10 +476,16 @@ main.page-shell {
 .filter-heading .eyebrow {
   margin-bottom: 7px;
 }
-.clear-button {
-  font-size: 11px;
-  color: var(--blue);
-  text-decoration: underline;
+.clear-button,
+.app-shell .m01-page .draw-action {
+  background: #215441;
+  color: var(--paper);
+  border: 1px solid #215441;
+  padding: 0.4rem 0.9rem;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.6;
+  min-height: 40px;
 }
 .search-field {
   display: flex;
@@ -1297,8 +1302,7 @@ legend strong {
   .container {
     width: min(100% - 38px, 680px);
   }
-  .heart-button,
-  .clear-button {
+  .heart-button {
     min-width: 44px;
     min-height: 44px;
   }
