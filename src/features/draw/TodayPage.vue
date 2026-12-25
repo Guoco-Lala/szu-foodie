@@ -13,6 +13,7 @@ const props = defineProps<{ viewerId: number; initialFilters?: DishFilters }>()
 const emit = defineEmits<{ scopeChange: [filters: DishFilters] }>()
 const filters = ref<DishFilters>({ ...props.initialFilters })
 const records = useTodayMeals()
+const preferencesOpen = ref(true)
 const drawButton = ref<HTMLButtonElement>()
 const resultPanel = ref<HTMLElement>()
 const {
@@ -177,25 +178,30 @@ const matchedFilters = computed(() => {
             我的收藏
           </button>
         </div>
-        <details open>
-          <summary>菜品偏好</summary>
-          <fieldset :disabled="isSaving">
-            <legend class="m01-sr">筛选条件</legend>
-            <DrawFilters v-model="filters">
-              <template #actions>
-                <button
-                  ref="drawButton"
-                  class="m01-primary draw-action"
-                  type="button"
-                  :disabled="!candidates.length || isLoading || isSaving"
-                  @click="handleDraw"
-                >
-                  {{ drawLabel }}
-                </button>
-              </template>
-            </DrawFilters>
-          </fieldset>
-        </details>
+        <button
+          type="button"
+          class="preferences-toggle"
+          :aria-expanded="preferencesOpen"
+          @click="preferencesOpen = !preferencesOpen"
+        >
+          <span aria-hidden="true">{{ preferencesOpen ? '▼' : '▶' }}</span> 菜品偏好
+        </button>
+        <fieldset :disabled="isSaving">
+          <legend class="m01-sr">筛选条件</legend>
+          <DrawFilters v-model="filters" :hide-basic="!preferencesOpen">
+            <template #actions>
+              <button
+                ref="drawButton"
+                class="m01-primary draw-action"
+                type="button"
+                :disabled="!candidates.length || isLoading || isSaving"
+                @click="handleDraw"
+              >
+                {{ drawLabel }}
+              </button>
+            </template>
+          </DrawFilters>
+        </fieldset>
         <p v-if="rangeError" class="m01-error" role="alert">{{ rangeError }}</p>
         <template v-else-if="queryError">
           <p class="m01-error" role="alert">{{ queryError }}</p>
